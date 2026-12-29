@@ -1,0 +1,2991 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python Snake City 5.0 · Neon Legends</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root {
+    --bg: rgba(248, 250, 255, 0.86);
+    --bg-solid: #f4f6ff;
+    --ink: #131833;
+    --muted: #4b5578;
+    --code: #e7eafb;
+    --accent: #5b3fd6;
+    --accent-2: #0ea5e9;
+    --good: #0d9488;
+    --warn: #d97706;
+    --bad: #dc2626;
+    --border: rgba(91, 63, 214, 0.24);
+    --shadow: 0 12px 32px rgba(15, 23, 60, 0.18);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: rgba(14, 19, 48, 0.82);
+      --bg-solid: #101638;
+      --ink: #eef2ff;
+      --muted: #a6b0d8;
+      --code: #080c24;
+      --accent: #ffcf5c;
+      --accent-2: #5eead4;
+      --good: #34d399;
+      --warn: #fbbf24;
+      --bad: #fb7185;
+      --border: rgba(255, 207, 92, 0.28);
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: rgba(14, 19, 48, 0.82);
+    --bg-solid: #101638;
+    --ink: #eef2ff;
+    --muted: #a6b0d8;
+    --code: #080c24;
+    --accent: #ffcf5c;
+    --accent-2: #5eead4;
+    --good: #34d399;
+    --warn: #fbbf24;
+    --bad: #fb7185;
+    --border: rgba(255, 207, 92, 0.28);
+    --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    font: 14px/1.48 "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--ink);
+    background: #0d1230;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  canvas#game { display: block; width: 100%; height: 100%; touch-action: none; }
+  #cameraReset {
+    position: fixed; right: 14px; top: calc(14px + env(safe-area-inset-top, 0px));
+    z-index: 35; border: 1px solid rgba(94,234,212,.45); border-radius: 999px;
+    padding: 9px 13px; color: #eaffff; background: rgba(9,18,48,.78);
+    backdrop-filter: blur(10px); font: 700 12px/1 system-ui,sans-serif;
+    box-shadow: 0 5px 20px rgba(0,0,0,.25); cursor: pointer;
+  }
+  #cameraReset:active { transform: scale(.96); }
+  .glass {
+    background: var(--bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+
+  /* HUD */
+  #hud {
+    position: fixed;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    left: 12px;
+    border-radius: 14px;
+    padding: 10px 14px;
+    min-width: 245px;
+    max-width: min(350px, calc(100vw - 140px));
+    z-index: 20;
+  }
+  .hud-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .city-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: var(--code);
+    color: var(--accent);
+    border: 1px solid var(--border);
+  }
+  .hud-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .hud-stats span b { color: var(--accent); }
+  .combo-pill {
+    color: var(--good);
+    font-weight: 800;
+  }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .meter {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--code);
+    overflow: hidden;
+  }
+  .fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.2s ease;
+  }
+  #xpFill { background: linear-gradient(90deg, #6366f1, #38bdf8, #34d399); }
+  #boostFill { background: linear-gradient(90deg, #f59e0b, #ff5fa2); }
+
+  /* Radar Mini-map */
+  #radarWrap {
+    position: fixed;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    right: 12px;
+    width: 128px;
+    height: 128px;
+    border-radius: 20px;
+    padding: 6px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #radar {
+    width: 100%;
+    height: 100%;
+    border-radius: 14px;
+    display: block;
+  }
+  .radar-legend {
+    position: fixed;
+    top: calc(146px + env(safe-area-inset-top, 0px));
+    right: 12px;
+    border-radius: 10px;
+    padding: 4px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    gap: 7px;
+    z-index: 20;
+  }
+  .dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin-right: 3px;
+    vertical-align: middle;
+  }
+
+  /* Tip prompt */
+  #tip {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-weight: 700;
+    font-size: 13px;
+    z-index: 25;
+    white-space: nowrap;
+    max-width: calc(100vw - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #tip b { color: var(--accent); }
+
+  /* Controls bar */
+  #pad {
+    position: fixed;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    right: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    z-index: 22;
+    pointer-events: none;
+  }
+  .pad-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    pointer-events: auto;
+  }
+  button, input {
+    font: inherit;
+    color: var(--ink);
+    background: var(--code);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 12px;
+    margin: 0;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  button {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  button:hover { border-color: var(--accent); transform: translateY(-1px); }
+  button:active { transform: translateY(1px) scale(0.98); }
+  button.primary {
+    background: var(--accent);
+    color: #101530;
+    border-color: transparent;
+    font-weight: 800;
+  }
+  .dpad button {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    font-size: 16px;
+    touch-action: none;
+    background: var(--bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .util button {
+    background: var(--bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    font-size: 12px;
+    padding: 8px 11px;
+  }
+  input {
+    width: 170px;
+    max-width: 100%;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* Lesson / Game Card & Progress Drawer */
+  #card, #drawer {
+    position: fixed;
+    right: 12px;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: min(440px, calc(100vw - 24px));
+    overflow: auto;
+    border-radius: 18px;
+    padding: 18px 20px;
+    z-index: 40;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  #card h2, #drawer h2 {
+    margin: 10px 0 6px;
+    color: var(--accent);
+    font-size: 21px;
+    line-height: 1.2;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .tag {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--code);
+    color: var(--accent-2);
+    border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--code);
+    padding: 12px;
+    border-radius: 12px;
+    overflow: auto;
+    max-height: 44vh;
+    font: 13px/1.45 "JetBrains Mono", Consolas, Menlo, monospace;
+    border: 1px solid var(--border);
+    white-space: pre;
+    margin: 10px 0;
+  }
+  .tok-kw { color: #c084fc; font-weight: 700; }
+  .tok-fn { color: #38bdf8; }
+  .tok-str { color: #34d399; }
+  .tok-num { color: #fbbf24; }
+  .tok-com { color: #7e8cb0; font-style: italic; }
+  .tok-prep { color: #fb7185; font-weight: 700; }
+
+  .callout {
+    background: var(--code);
+    border-left: 3px solid var(--warn);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin: 10px 0;
+    font-size: 13px;
+  }
+  .hint-box {
+    background: var(--code);
+    border-left: 3px solid var(--accent-2);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin: 8px 0;
+    font-size: 13px;
+  }
+  .feedback {
+    margin: 8px 0 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    background: var(--code);
+  }
+  .feedback.ok { color: var(--good); border-left: 3px solid var(--good); }
+  .feedback.no { color: var(--bad); border-left: 3px solid var(--bad); }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0;
+  }
+  .topic-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 7px;
+    margin-top: 10px;
+  }
+  .topic-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    width: 100%;
+    padding: 9px 12px;
+    background: var(--code);
+    border-radius: 12px;
+  }
+  .topic-item .left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .topic-item .status {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(128,128,128,0.16);
+  }
+  .topic-item.explored .status {
+    color: var(--good);
+    background: rgba(52, 211, 153, 0.16);
+  }
+
+  /* Toasts */
+  #toasts {
+    position: fixed;
+    top: calc(130px + env(safe-area-inset-top, 0px));
+    left: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: min(330px, calc(100vw - 24px));
+    z-index: 35;
+    pointer-events: none;
+  }
+  .toast {
+    border-radius: 12px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    border-left: 4px solid var(--accent);
+    animation: slideIn 0.25s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-16px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  [hidden] { display: none !important; }
+  @media (max-width: 640px) {
+    #card, #drawer { top: 24%; width: calc(100vw - 24px); }
+    #radarWrap { width: 96px; height: 96px; border-radius: 16px; }
+    .radar-legend { top: calc(114px + env(safe-area-inset-top, 0px)); font-size: 9px; }
+    #hud { min-width: 0; padding: 8px 10px; }
+    /* Fix: utility buttons (Sound, Go to C city, Campaign...) were overflowing past the
+       screen edge with no way to reach them, since .pad-group.util had no width limit
+       of its own. Constrain it to the available width and let it scroll horizontally
+       instead, so every button stays reachable by a swipe. */
+    #pad { flex-wrap: wrap; }
+    .pad-group.dpad { flex: 0 0 auto; }
+    .pad-group.util {
+      flex: 1 1 100%;
+      min-width: 0;
+      max-width: 100%;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .pad-group.util::-webkit-scrollbar { display: none; }
+    .pad-group.util button { flex: 0 0 auto; }
+  }
+</style>
+<style>
+
+/* ROUND 2: learning systems, responsive launch hub and code runner */
+:root{color-scheme:dark;--bg:rgba(14,19,48,.90);--bg-solid:#101638;--ink:#eef2ff;--muted:#a6b0d8;--code:#080c24;--accent:#ffcf5c;--accent-2:#5eead4;--good:#34d399;--warn:#fbbf24;--bad:#fb7185;--border:rgba(255,207,92,.28);--shadow:0 16px 40px rgba(0,0,0,.45)}
+.round2-launch{background:linear-gradient(115deg,#5b3fd6,#0ea5e9)!important;color:#fff!important;border:1px solid #94e8ff!important;font-weight:850!important;box-shadow:0 0 18px #38bdf855!important}
+#card .r2-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+#card .r2-tile{min-height:82px;text-align:left;padding:12px;border-radius:13px;background:linear-gradient(145deg,var(--bg-solid),var(--code));border:1px solid var(--border)}
+#card .r2-tile strong{display:block;font-size:14px;margin-bottom:4px}
+#card .r2-tile small{display:block;color:var(--muted);font-size:11px;line-height:1.35}
+#card .r2-section{padding:12px;border:1px solid var(--border);border-radius:13px;background:color-mix(in srgb,var(--bg-solid) 80%,transparent);margin:10px 0}
+#card .r2-editor{display:block;width:100%;min-height:210px;resize:vertical;padding:12px;border:1px solid #385b85;border-radius:12px;background:#060d21;color:#d9f5ff;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:4;white-space:pre;user-select:text;-webkit-user-select:text;outline:none}
+#card .r2-editor:focus{border-color:#38bdf8;box-shadow:0 0 0 3px #38bdf822}
+#card .r2-output{min-height:70px;max-height:210px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#050a18;color:#b8ffd9;border:1px solid #274565;border-radius:10px;padding:10px;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;user-select:text}
+#card .r2-muted{font-size:12px;color:var(--muted)}
+#card .r2-progress{height:8px;border-radius:99px;background:var(--code);overflow:hidden;margin:8px 0}
+#card .r2-progress>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#34d399);transition:width .25s}
+#card .r2-chip{display:inline-flex;padding:3px 9px;border-radius:999px;background:var(--code);border:1px solid var(--border);font-size:11px;font-weight:800;margin:2px 4px 2px 0}
+#card .r2-boss-visual{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #a78bfa66;border-radius:14px;background:radial-gradient(circle at 15% 25%,#7c3aed44,transparent 42%),#10152d;margin:10px 0;color:#eef2ff}
+#card .r2-boss-visual .r2-muted{color:#bdc8e8}
+#card .r2-boss-icon{font-size:46px;filter:drop-shadow(0 0 14px #c084fc);animation:r2BossFloat 2.2s ease-in-out infinite}
+@keyframes r2BossFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+#card .r2-boss-hit{animation:r2BossHit .32s ease}
+@keyframes r2BossHit{0%{transform:translateX(0);filter:brightness(1)}25%{transform:translateX(-5px);filter:brightness(2)}55%{transform:translateX(5px)}100%{transform:translateX(0);filter:brightness(1)}}
+#card .r2-skin-swatch{height:12px;border-radius:99px;margin:0 0 8px}
+#card .r2-list-btn{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin:4px 0;padding:10px 12px}
+#card .r2-list-btn small{color:var(--muted)}
+#card .r2-status{font-size:11px;font-weight:850;white-space:nowrap}
+@media(max-width:640px){
+  #card,#drawer{top:max(10px,env(safe-area-inset-top));bottom:max(10px,env(safe-area-inset-bottom));width:calc(100vw - 20px);right:10px;padding:14px}
+  #card .r2-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  #card .r2-tile{padding:9px;min-height:75px}
+  #card .r2-editor{min-height:175px;font-size:12px}
+  #pad{gap:5px}
+  #utilBar{max-width:100%;overflow-x:auto;flex-wrap:nowrap;padding:2px 0}
+  .util button{white-space:nowrap}
+}
+
+
+/* 4.0 polish: accessible panels, utility actions and reduced-motion support */
+#card[role="dialog"]{outline:none}
+#card button:focus-visible,#drawer button:focus-visible,.r2-editor:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
+#card .r2-utility-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#card .r2-utility-row button{flex:1 1 130px}
+#card .r2-note{padding:10px 12px;border-radius:11px;background:rgba(56,189,248,.09);border:1px solid rgba(56,189,248,.25);font-size:12px;color:var(--muted)}
+#card .r2-danger{border-color:rgba(251,113,133,.5);color:#fecdd3}
+#card .r2-editor{min-height:190px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* NEON LEGENDS 5.0 */
+#card .nl-hero{padding:14px;border-radius:15px;background:radial-gradient(circle at 90% 10%,#a855f755,transparent 38%),linear-gradient(135deg,#101b3d,#19123b 65%,#082b39);border:1px solid #5eead455;color:#eff6ff;margin:10px 0}
+#card .nl-hero h3{margin:0 0 5px;color:#67e8f9;font-size:17px}
+#card .nl-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}
+#card .nl-kpi{background:#080f27;border:1px solid #36517a;border-radius:11px;padding:9px;text-align:center}
+#card .nl-kpi b{display:block;color:#67e8f9;font-size:18px}
+#card .nl-kpi small{color:#a9b8d8;font-size:10px}
+#card .nl-card{padding:12px;border:1px solid #36517a;border-radius:13px;background:linear-gradient(145deg,#101a37,#0b122b);margin:9px 0}
+#card .nl-card h3{margin:0 0 4px;color:#fcd34d;font-size:14px}
+#card .nl-card p{margin:5px 0;color:#b8c7e8;font-size:12px}
+#card .nl-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#card .nl-tag{display:inline-block;padding:3px 8px;border-radius:99px;background:#172b49;color:#67e8f9;border:1px solid #315578;font-size:10px;font-weight:850}
+#card .nl-bar{height:7px;background:#050b1d;border-radius:99px;overflow:hidden;margin:8px 0}
+#card .nl-bar i{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#a78bfa,#f472b6);border-radius:99px}
+#card .nl-action{background:linear-gradient(110deg,#164e63,#4338ca)!important;color:#fff!important;border-color:#67e8f9!important}
+#card .nl-action:disabled{opacity:.45;cursor:not-allowed}
+#card .nl-small{font-size:11px;color:#9fb0d3}
+#card .nl-event{background:radial-gradient(circle at 10% 0,#f59e0b33,transparent 42%),#151b35;border-color:#fbbf2466}
+#card .nl-editor{width:100%;min-height:150px;background:#050a18;color:#d9f5ff;border:1px solid #315578;border-radius:11px;padding:11px;font:13px/1.5 ui-monospace,Consolas,monospace;user-select:text}
+.nl-launch{background:linear-gradient(110deg,#7c3aed,#0891b2)!important;border:1px solid #67e8f9!important;color:white!important;font-weight:900!important}
+@media(max-width:640px){#card .nl-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}#card .nl-kpi{padding:7px 3px}}
+
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="glass">
+  <div class="hud-top">
+    <span class="city-badge" id="cityBadge">🐍 Python City</span>
+    <span id="lvlText">LVL 1</span>
+  </div>
+  <div class="hud-stats">
+    <span>Score <b id="scoreVal">0</b></span>
+    <span>Orbs <b id="orbsVal">0</b></span>
+    <span>Explored <b id="expVal">0/0</b></span>
+    <span id="comboVal" class="combo-pill" hidden></span>
+  </div>
+  <div class="bar-row">
+    <div class="meter">
+      <span>XP <span id="xpLabel">0/100</span></span>
+      <div class="track"><div id="xpFill" class="fill" style="width:0%"></div></div>
+    </div>
+    <div class="meter">
+      <span>Boost (Shift)</span>
+      <div class="track"><div id="boostFill" class="fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="radarWrap" class="glass">
+  <canvas id="radar" width="120" height="120"></canvas>
+</div>
+<div class="radar-legend glass">
+  <span><i class="dot" style="background:#4f8cff"></i>Lesson</span>
+  <span><i class="dot" style="background:#2dd4bf"></i>Pattern</span>
+  <span><i class="dot" style="background:#ff66b2"></i>Game</span>
+</div>
+
+<div id="toasts"></div>
+<div id="tip" class="glass" hidden></div>
+
+<div id="pad">
+  <div class="pad-group dpad">
+    <button data-k="a" aria-label="Slide left">◀</button>
+    <button data-k="w" aria-label="Forward">▲</button>
+    <button data-k="s" aria-label="Back">▼</button>
+    <button data-k="d" aria-label="Slide right">▶</button>
+    <button id="go" class="primary" style="width:auto;padding:0 16px">Enter (E)</button>
+  </div>
+  <div class="pad-group util" id="utilBar"></div>
+</div>
+
+<div id="card" class="glass" hidden></div>
+<div id="drawer" class="glass" hidden></div>
+<style>
+#codeHuntHud{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:28;width:min(520px,calc(100vw - 280px));padding:10px 14px;border:1px solid #67e8f9;border-radius:14px;background:rgba(5,12,34,.9);color:#eff6ff;box-shadow:0 8px 30px #0007;pointer-events:none;text-align:center}
+#codeHuntHud strong{color:#67e8f9}#codeHuntHud code{display:block;margin-top:5px;color:#fcd34d;font:700 14px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+#codeHuntHud small{color:#b9c8e8}@media(max-width:700px){#codeHuntHud{top:118px;width:calc(100vw - 24px);font-size:12px}#codeHuntHud code{font-size:12px}}
+</style>
+<div id="codeHuntHud" hidden></div>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* =========================================================
+   1. CONTENT DATA: PYTHON CITY & C CITY (ALL ORIGINAL TOPICS)
+   ========================================================= */
+const L = (name, why, code, trap, hint) => ({ name, kind: 0, why, code, trap, hint });
+const P = (name, why, code, draw) => ({ name, kind: 1, why, code, draw });
+const G = (name, why, hint) => ({ name, kind: 2, why, hint });
+
+const rows = (n, f) => Array.from({ length: n }, (_, i) => f(i + 1, n)).join("\n");
+const star = (i, n) => " ".repeat(n - i) + "*".repeat(2 * i - 1);
+
+const PY = [
+  L("Variables", "A variable is a name that points to a value. The = sign means “store the value on the right under the name on the left”. You can reassign it at any time.", "coins = 10\ncoins = coins + 5\nprint(coins)   # 15", "Names are case-sensitive: coins and Coins are different.", "Multiply the starting value of x by the second number."),
+  L("Data types", "Every value has a type that decides what you can do with it: int (whole), float (decimal), str (text) and bool (True or False).", "age = 12\nheight = 1.5\nname = \"Kaa\"\nprint(type(height))  # float", "\"5\" + 5 raises TypeError. Convert first with int(\"5\").", "Single slash / always produces a float in Python 3; // is floor division."),
+  L("If-else", "An if statement runs its indented block only when the condition is True. elif tests another condition, and else catches the rest.", "score = 72\nif score >= 90:\n    print(\"A\")\nelif score >= 60:\n    print(\"Pass\")\nelse:\n    print(\"Try again\")", "Use == to compare. A single = assigns.", "Check >= 90 first, then >= 60, otherwise 'Try again'."),
+  L("Loops", "A for loop repeats once for each item. A while loop repeats as long as its condition stays True.", "total = 0\nfor i in range(1, 5):\n    total += i\nprint(total)   # 10", "range(1, 5) stops before 5.", "Count = stop - start."),
+  L("Functions", "A function packages steps under a name. Parameters receive inputs and return sends a result back to the caller.", "def area(w, h):\n    return w * h\n\nprint(area(3, 4))  # 12", "print shows a value; return hands it back. Without return you get None.", "Multiply w and h together."),
+  L("Lists", "A list keeps items in order and can be changed. Positions start at 0, and -1 means the last item.", "f = [\"apple\", \"mango\"]\nf.append(\"kiwi\")\nprint(f[0], f[-1])  # apple kiwi", "f[3] on a 3-item list raises IndexError.", "Adding two lists with + combines their lengths."),
+  L("Dictionaries", "A dictionary looks values up by key instead of position. Each key appears only once.", "marks = {\"Maths\": 90}\nmarks[\"Art\"] = 85\nfor subject, m in marks.items():\n    print(subject, m)", "A missing key raises KeyError; .get(key) returns None.", "Reassigning an existing key replaces its value instead of adding a new entry."),
+  L("Errors", "try runs risky code. If that exception happens, except handles it; else runs only when nothing went wrong.", "try:\n    n = int(\"abc\")\nexcept ValueError:\n    print(\"Not a number\")\nelse:\n    print(n)", "A bare except hides real bugs. Name the error.", "Match the mistake: /0 = ZeroDivisionError, int('x') = ValueError, bad index = IndexError."),
+  L("Tuples and sets", "A tuple is an ordered group that cannot change. A set holds unique items with no fixed order.", "point = (3, 4)\nx, y = point\nprint(set([1, 1, 2]))  # {1, 2}", "{} makes an empty dictionary. An empty set is set().", "Count only the unique letters in the word."),
+  P("Triangle", "Row i has i stars, so one loop is enough.", "for i in range(1, n+1):\n    print(\"*\" * i)", n => rows(n, i => "*".repeat(i))),
+  P("Pyramid", "Row i has n-i spaces to centre it, then 2i-1 stars.", "for i in range(1, n+1):\n    print(\" \"*(n-i) + \"*\"*(2*i-1))", n => rows(n, star)),
+  P("Diamond", "A pyramid going down, then the same rows in reverse without repeating the middle.", "up = list(range(1, n+1))\nfor i in up + up[-2::-1]:\n    print(\" \"*(n-i) + \"*\"*(2*i-1))", n => { const r = rows(n, star).split("\n"); return r.concat(r.slice(0, -1).reverse()).join("\n"); }),
+  P("Floyd’s triangle", "Keep one counter running across all rows. Row i prints the next i numbers.", "k = 1\nfor i in range(1, n+1):\n    print(*range(k, k+i))\n    k += i", n => rows(n, i => Array.from({ length: i }, (_, j) => i * (i - 1) / 2 + j + 1).join(" "))),
+  G("Guess the number", "Find a number from 1 to 100. Halving the range each time is called binary search.", "Start at 50 and cut the remaining range in half every guess."),
+  G("Rock paper scissors", "Type rock, paper or scissors.", "Rock beats scissors, scissors beats paper, paper beats rock."),
+  G("Math sprint", "Solve sums. Your streak makes them harder.", "Break big multiplications into tens + ones."),
+  G("Predict the output", "Read the code and type exactly what it prints.", "Watch out for // (floor division), % (remainder), and [::-1] (reverse)."),
+  G("Bug hunt", "One thing is wrong. Type the corrected line.", "Look for missing colons :, single = instead of ==, or unclosed quotes."),
+  G("Word scramble", "Unscramble the Python keyword.", "Think of control flow and definitions: while, return, import, lambda, class..."),
+  G("General quiz", "Science, maths and the world. Type your answer.", "Use short lowercase answers like 'mars' or '6'."),
+  G("Memory match", "Flip two cards at a time and find every pair.", "Focus on corners first to remember positions easily."),
+  G("Reaction test", "Press the button the moment it says NOW.", "Keep your finger or mouse hovering over the button while it says Wait...")
+];
+
+const mainC = b => "#include <stdio.h>\n\nint main(void) {\n" + b.replace(/^/gm, "    ") + "\n    return 0;\n}";
+const NL = "printf(\"\\n\");";
+const loopC = b => mainC("int n = 5;\nfor (int i = 1; i <= n; i++) {\n" + b + "\n    " + NL + "\n}");
+const cstars = "    for (int s = i; s < n; s++) printf(\" \");\n    for (int j = 1; j <= 2*i-1; j++) printf(\"*\");";
+const CC = [
+  loopC("    for (int j = 1; j <= i; j++) printf(\"*\");"),
+  loopC(cstars),
+  mainC("int n = 5;\nfor (int r = 1; r <= 2*n-1; r++) {\n    int i = r <= n ? r : 2*n - r;\n" + cstars + "\n    " + NL + "\n}"),
+  mainC("int n = 5, k = 1;\nfor (int i = 1; i <= n; i++) {\n    for (int j = 1; j <= i; j++) printf(\"%d \", k++);\n    " + NL + "\n}")
+];
+
+const CT = [
+  L("C variables", "In C you declare a variable’s type before using it. The type fixes what it can hold.", mainC("int coins = 10;\ncoins += 5;\nprintf(\"%d\\n\", coins);"), "An uninitialised local variable holds an unpredictable value.", "Add the two numbers together."),
+  L("C data types", "int holds whole numbers, float and double hold decimals, and char holds one character.", mainC("int age = 12;\ndouble h = 1.5;\nchar g = 'A';\nprintf(\"%d %.1f %c\\n\", age, h, g);"), "Dividing two ints drops the fraction.", "int/int is int, 7.0/2 is double, 3.5f is float."),
+  L("C if-else", "The condition goes in parentheses and the block in braces.", mainC("int score = 72;\nif (score >= 90) puts(\"A\");\nelse if (score >= 60) puts(\"Pass\");\nelse puts(\"Try again\");"), "= assigns, == compares.", "Check >= 90 first, then >= 60."),
+  L("C loops", "A for loop has a start, a condition and a step, separated by semicolons.", mainC("for (int i = 0; i < 3; i++) {\n    printf(\"%d\\n\", i);\n}"), "Using <= where you need < runs one extra time.", "Subtract the start value from the stop value."),
+  L("C functions", "A function declares its return type and the type of each parameter. Define or declare it before calling it.", "int area(int w, int h) {\n    return w * h;\n}", "Arguments are copied, so changing a parameter does not change the caller’s variable.", "Multiply both parameters."),
+  L("Arrays", "An array holds a fixed number of values of one type, indexed from 0.", mainC("int a[3] = {4, 5, 6};\nprintf(\"%d\\n\", a[2]);"), "C does not check bounds. a[3] here is undefined behaviour.", "Remember indexing starts at 0!"),
+  L("Pointers", "A pointer stores an address. & takes the address of a variable and * reaches the value there.", mainC("int x = 5;\nint *p = &x;\n*p = 9;\nprintf(\"%d\\n\", x);  // 9"), "Never use a pointer that points nowhere.", "*p directly modifies x."),
+  L("Strings", "A string is a char array ending in the zero character, written \\0.", "#include <string.h>\nchar s[] = \"Kaa\";\n// strlen(s) is 3, sizeof(s) is 4", "Leave room for the final \\0.", "strlen counts characters before the null terminator."),
+  L("Structs", "A struct groups related values under one new type.", "struct Point { int x; int y; };\nstruct Point p = {3, 4};\n// p.x is 3", "Put a semicolon after the closing brace.", "Multiply p.x by p.y."),
+  L("printf and scanf", "printf writes formatted text and scanf reads input. %d means int and %f means a decimal.", mainC("int n;\nif (scanf(\"%d\", &n) == 1)\n    printf(\"You typed %d\\n\", n);"), "scanf needs the address: &n.", "Divide by 4.0 and keep 2 decimal places."),
+  ...PY.slice(9, 13).map((t, i) => ({ ...t, why: "An outer loop picks the row and inner loops print it.", code: CC[i] })),
+  ...PY.slice(13).map(t => t.name === "Word scramble" ? G(t.name, "Unscramble the C keyword.", "Common C keywords: while, return, struct, switch, sizeof, typedef...") : t)
+];
+
+const rr = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[rr(0, a.length - 1)];
+const word = () => pick(["snake", "python", "banana", "coffee", "rocket", "letter"]);
+const nums = () => [rr(7, 30), rr(2, 6)];
+
+const LQ = {
+  "Variables": () => { const a = rr(2, 9), b = rr(2, 9); return [`x = ${a}; x = x * ${b}. What is x?`, a * b]; },
+  "Data types": () => { const [e, t] = pick([["7 / 7", "float"], ["7 // 7", "int"], ["'7' + '7'", "str"], ["7 > 3", "bool"], ["int(7.9)", "int"]]); return [`What type is ${e}?`, t]; },
+  "If-else": () => { const s = rr(30, 100); return [`With score = ${s}, what prints above?`, s >= 90 ? "A" : s >= 60 ? "Pass" : "Try again"]; },
+  "Loops": () => { const a = rr(1, 8), n = rr(3, 12); return [`How many times does range(${a}, ${a + n}) loop?`, n]; },
+  "Functions": () => { const a = rr(2, 12), b = rr(2, 12); return [`What does area(${a}, ${b}) return?`, a * b]; },
+  "Lists": () => { const a = rr(2, 6), b = rr(1, 6); return [`len([0] * ${a} + [1] * ${b}) = ?`, a + b]; },
+  "Dictionaries": () => { const n = rr(3, 9); return pick([[`d = {"a": 1}; d["a"] = ${n}. What is len(d)?`, 1], [`d = {"a": 1}; d["b"] = ${n}. What is d["a"] + d["b"]?`, n + 1]]); },
+  "Errors": () => { const [e, t] = pick([["1 / 0", "ZeroDivisionError"], ["int('x')", "ValueError"], ["[1][5]", "IndexError"], ["{}['a']", "KeyError"], ["'a' + 1", "TypeError"]]); return [`Which error does ${e} raise?`, t]; },
+  "Tuples and sets": () => { const w = word(); return [`len(set("${w}")) = ?`, new Set(w).size]; },
+  "C variables": () => { const [a, b] = nums(); return [`int x = ${a}; x += ${b}; What is x?`, a + b]; },
+  "C data types": () => { const [e, t] = pick([["7 / 2", "int"], ["7.0 / 2", "double"], ["3.5f * 2", "float"]]); return [`What type is ${e}?`, t]; },
+  "C if-else": () => { const s = rr(30, 100); return [`With score = ${s}, what prints above?`, s >= 90 ? "A" : s >= 60 ? "Pass" : "Try again"]; },
+  "C loops": () => { const [a, n] = nums(); return [`How many times does for (i = ${a}; i < ${a + n}; i++) loop?`, n]; },
+  "C functions": () => { const a = rr(2, 12), b = rr(2, 12); return [`What does area(${a}, ${b}) return?`, a * b]; },
+  "Arrays": () => { const v = [rr(1, 9), rr(10, 19), rr(20, 29)], i = rr(0, 2); return [`int a[] = {${v.join(", ")}}; What is a[${i}]?`, v[i]]; },
+  "Pointers": () => { const [a, b] = nums(); return [`int x = ${a}, *p = &x; *p += ${b}; What is x?`, a + b]; },
+  "Strings": () => { const w = word(); return [`What is strlen("${w}")?`, w.length]; },
+  "Structs": () => { const [a, b] = nums(); return [`p = {${a}, ${b}}; What is p.x * p.y?`, a * b]; },
+  "printf and scanf": () => { const n = rr(1, 30); return [`What does printf("%.2f", ${n} / 4.0); print?`, (n / 4).toFixed(2)]; }
+};
+
+const PQS = {
+  "Predict the output": () => { const a = rr(7, 30), b = rr(2, 5), w = word(); return pick([[`print(${b} ** 3)`, b ** 3], [`print(${a} // ${b})`, Math.floor(a / b)], [`print(${a} % ${b})`, a % b], [`print("ab" * ${b})`, "ab".repeat(b)], [`print([${a}, ${b}][::-1])`, `[${b}, ${a}]`], [`print(len("${w}"))`, w.length]]); },
+  "Bug hunt": () => { const v = pick(["x", "age", "score", "coins"]), n = rr(2, 20); return pick([[`if ${v} = ${n}:`, `if ${v} == ${n}:`], [`for i in range(${n})`, `for i in range(${n}):`], [`print("${v})`, `print("${v}")`], [`while ${v} > ${n}`, `while ${v} > ${n}:`], [`def f(${v})`, `def f(${v}):`]]); },
+  "Word scramble": () => { const w = pick(["while", "return", "import", "lambda", "class", "break", "except", "global", "continue", "assert"]); let s = w; while (s === w) s = [...w].sort(() => Math.random() - 0.5).join(""); return [s, w]; },
+  "General quiz": () => pick([["Which planet is known as the red planet?", "mars"], ["What is the largest ocean?", "pacific"], ["Which gas do plants take in? (formula)", "co2"], ["How many sides does a hexagon have?", "6"], ["What is the capital of Japan?", "tokyo"], ["What is the fastest land animal?", "cheetah"], ["How many bones does an adult human have?", "206"], ["What is the chemical symbol for gold?", "au"]])
+};
+const CQS = {
+  "Predict the output": () => { const [a, b] = nums(), w = word(); return pick([[`printf("%d", ${a} / ${b});`, Math.floor(a / b)], [`printf("%d", ${a} % ${b});`, a % b], [`int x = ${a}; x++; printf("%d", x);`, a + 1], [`printf("%d", (int)sizeof("${w}"));`, w.length + 1]]); },
+  "Bug hunt": () => { const v = pick(["x", "n", "age"]), n = rr(2, 20); return pick([[`int ${v} = ${n}`, `int ${v} = ${n};`], [`if (${v} = ${n})`, `if (${v} == ${n})`], [`scanf("%d", ${v});`, `scanf("%d", &${v});`], [`while (${v} > ${n}`, `while (${v} > ${n})`]]); },
+  "Word scramble": () => { const w = pick(["while", "return", "struct", "switch", "sizeof", "break", "static", "typedef"]); let s = w; while (s === w) s = [...w].sort(() => Math.random() - 0.5).join(""); return [s, w]; }
+};
+const QS = { ...PQS };
+
+let TOPICS = [...PY];
+let inC = false;
+
+const FACTS = [
+  "Octopuses have three hearts.",
+  "A day on Venus is longer than its year.",
+  "Honey can stay edible for thousands of years.",
+  "Python is named after Monty Python, not the snake.",
+  "Sunlight takes about 8 minutes to reach Earth.",
+  "Bananas are berries, but strawberries are not.",
+  "Why do programmers confuse Halloween and Christmas? Oct 31 equals Dec 25."
+];
+
+/* =========================================================
+   2. WEB AUDIO SYNTHESIZER (NO EXTERNAL FILES)
+   ========================================================= */
+let audioCtx = null, muted = false;
+function initAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+}
+function tone(freq, dur = 0.12, type = "sine", vol = 0.12, slide = 0) {
+  if (muted) return;
+  try {
+    initAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+const sfx = {
+  orb: combo => tone(440 + Math.min(combo, 12) * 45, 0.14, "triangle", 0.12, 120),
+  gift: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.18, "sine", 0.1), i * 65)),
+  level: () => [392, 523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.25, "triangle", 0.13), i * 75)),
+  jump: () => tone(210, 0.16, "sine", 0.08, 220),
+  ok: () => { tone(587, 0.1, "sine", 0.1); setTimeout(() => tone(880, 0.16, "sine", 0.12), 70); },
+  no: () => tone(190, 0.2, "sawtooth", 0.07, -70),
+  boom: () => tone(110, 0.25, "triangle", 0.1, -60)
+};
+
+/* =========================================================
+   3. STATE, PROGRESSION & STORAGE
+   ========================================================= */
+const $ = id => document.getElementById(id);
+let score = 0, orbs = 0, xp = 0, level = 1, done = new Set();
+let combo = 0, comboTimer = 0, boost = 100;
+let compassTarget = null;
+
+try {
+  const s = JSON.parse(localStorage.getItem("city_v2") || localStorage.getItem("city") || "null");
+  if (s) {
+    score = s.score || 0;
+    orbs = s.orbs || 0;
+    xp = s.xp || 0;
+    level = s.level || 1;
+    done = new Set(s.done || []);
+  }
+} catch (e) {}
+
+const xpNeeded = lvl => 80 + (lvl - 1) * 40;
+function save() {
+  try {
+    localStorage.setItem("city_v2", JSON.stringify({ score, orbs, xp, level, done: [...done] }));
+  } catch (e) {}
+}
+function toast(text) {
+  const d = document.createElement("div");
+  d.className = "toast glass";
+  d.textContent = text;
+  $("toasts").appendChild(d);
+  setTimeout(() => d.remove(), 4200);
+}
+function addXP(amount) {
+  xp += amount;
+  while (xp >= xpNeeded(level)) {
+    xp -= xpNeeded(level);
+    level++;
+    sfx.level();
+    burst(x, z);
+    updateCrown();
+    toast(`Level Up! You reached Level ${level}! 👑`);
+  }
+}
+function hud() {
+  const explored = TOPICS.filter(t => done.has(t.name)).length;
+  $("cityBadge").textContent = inC ? "⚙️ C City" : "🐍 Python City";
+  $("lvlText").textContent = `LVL ${level}`;
+  $("scoreVal").textContent = score;
+  $("orbsVal").textContent = orbs;
+  $("expVal").textContent = `${explored}/${TOPICS.length}`;
+  const need = xpNeeded(level);
+  $("xpLabel").textContent = `${xp}/${need}`;
+  $("xpFill").style.width = `${Math.min(100, (xp / need) * 100)}%`;
+  $("boostFill").style.width = `${Math.max(0, Math.min(100, boost))}%`;
+  const cv = $("comboVal");
+  if (combo > 1 && comboTimer > 0) {
+    cv.hidden = false;
+    cv.textContent = `🔥 x${combo}`;
+  } else {
+    cv.hidden = true;
+  }
+  save();
+}
+
+/* =========================================================
+   4. LIGHTWEIGHT SYNTAX HIGHLIGHTING
+   ========================================================= */
+function highlightCode(code) {
+  const esc = code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return esc.replace(
+    /(#include\b[^\n]*|\/\/[^\n]*|#[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:def|return|if|elif|else|for|while|in|try|except|import|class|lambda|break|continue|pass|True|False|None|int|float|double|char|void|struct|typedef|static|switch)\b|\b\d+(?:\.\d+)?\b)/g,
+    m => {
+      if (m.startsWith("#include")) return `<span class="tok-prep">${m}</span>`;
+      if (m.startsWith("//") || m.startsWith("#")) return `<span class="tok-com">${m}</span>`;
+      if (m.startsWith('"') || m.startsWith("'")) return `<span class="tok-str">${m}</span>`;
+      if (/^\d/.test(m)) return `<span class="tok-num">${m}</span>`;
+      return `<span class="tok-kw">${m}</span>`;
+    }
+  );
+}
+
+/* =========================================================
+   5. THREE.JS 3D WORLD & UPGRADED VISUALS
+   ========================================================= */
+const canvas = $("game");
+const R = new THREE.WebGLRenderer({ canvas, antialias: true });
+R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b102d);
+scene.fog = new THREE.FogExp2(0x0e1438, 0.0115);
+
+const cam = new THREE.PerspectiveCamera(65, 1, 0.1, 380);
+// Player-follow camera with independent drag / pinch orbit controls.
+let cameraYaw = 0;
+let cameraPitch = 0.52;
+let cameraDistance = 9;
+const cameraPointers = new Map();
+let cameraDrag = null;
+const cameraReset = document.createElement("button");
+cameraReset.id = "cameraReset";
+cameraReset.type = "button";
+cameraReset.textContent = "↻ Reset camera";
+cameraReset.setAttribute("aria-label", "Reset camera angle and zoom");
+document.body.appendChild(cameraReset);
+function resetCamera() {
+  cameraYaw = 0;
+  cameraPitch = 0.52;
+  cameraDistance = 9;
+}
+cameraReset.addEventListener("click", resetCamera);
+function clampCamera() {
+  cameraPitch = Math.max(0.16, Math.min(1.12, cameraPitch));
+  cameraDistance = Math.max(5, Math.min(19, cameraDistance));
+}
+function pointerDistance(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+canvas.addEventListener("pointerdown", e => {
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  cameraPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  canvas.setPointerCapture?.(e.pointerId);
+  if (cameraPointers.size === 1) {
+    cameraDrag = { x: e.clientX, y: e.clientY };
+  } else if (cameraPointers.size === 2) {
+    const pts = [...cameraPointers.values()];
+    cameraDrag = { pinch: pointerDistance(pts[0], pts[1]) };
+  }
+});
+canvas.addEventListener("pointermove", e => {
+  if (!cameraPointers.has(e.pointerId)) return;
+  const previous = cameraPointers.get(e.pointerId);
+  cameraPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (cameraPointers.size === 1 && cameraDrag && cameraDrag.x != null) {
+    const dx = e.clientX - cameraDrag.x;
+    const dy = e.clientY - cameraDrag.y;
+    cameraYaw -= dx * 0.008;
+    cameraPitch += dy * 0.006;
+    cameraDrag = { x: e.clientX, y: e.clientY };
+    clampCamera();
+  } else if (cameraPointers.size === 2) {
+    const pts = [...cameraPointers.values()];
+    const distance = pointerDistance(pts[0], pts[1]);
+    if (cameraDrag && cameraDrag.pinch) {
+      cameraDistance *= cameraDrag.pinch / Math.max(1, distance);
+      clampCamera();
+    }
+    cameraDrag = { pinch: distance };
+  }
+});
+function endCameraPointer(e) {
+  cameraPointers.delete(e.pointerId);
+  if (cameraPointers.size === 1) {
+    const remaining = [...cameraPointers.values()][0];
+    cameraDrag = { x: remaining.x, y: remaining.y };
+  } else if (!cameraPointers.size) cameraDrag = null;
+}
+canvas.addEventListener("pointerup", endCameraPointer);
+canvas.addEventListener("pointercancel", endCameraPointer);
+canvas.addEventListener("lostpointercapture", endCameraPointer);
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  cameraDistance += e.deltaY * 0.012;
+  clampCamera();
+}, { passive: false });
+function size() {
+  R.setSize(innerWidth, innerHeight);
+  cam.aspect = innerWidth / innerHeight;
+  cam.updateProjectionMatrix();
+}
+addEventListener("resize", size);
+size();
+
+const hemi = new THREE.HemisphereLight(0xb2c4ff, 0x1d1436, 1.05);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffd8a8, 0.65);
+sun.position.set(40, 75, 25);
+scene.add(sun);
+const rimLight = new THREE.DirectionalLight(0x5eead4, 0.35);
+rimLight.position.set(-45, 30, -35);
+scene.add(rimLight);
+
+function tex(w, h, draw) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  draw(c.getContext("2d"));
+  return new THREE.CanvasTexture(c);
+}
+
+/* Dramatic Gradient Sky Dome (Night & Day) */
+function makeSkyTex(isDay) {
+  return tex(512, 256, g => {
+    const grad = g.createLinearGradient(0, 0, 0, 256);
+    if (isDay) {
+      grad.addColorStop(0, "#1d63b8");
+      grad.addColorStop(0.5, "#6cb2f2");
+      grad.addColorStop(0.82, "#cbe4ff");
+      grad.addColorStop(1, "#ffe3b0");
+    } else {
+      grad.addColorStop(0, "#05071a");
+      grad.addColorStop(0.45, "#0d1438");
+      grad.addColorStop(0.78, "#26194d");
+      grad.addColorStop(1, "#522563");
+    }
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 512, 256);
+  });
+}
+const skyNightTex = makeSkyTex(false);
+const skyDayTex = makeSkyTex(true);
+const skyDome = new THREE.Mesh(
+  new THREE.SphereGeometry(260, 24, 16),
+  new THREE.MeshBasicMaterial({ map: skyNightTex, side: THREE.BackSide, fog: false })
+);
+scene.add(skyDome);
+
+/* Sleek Dark Wet-Asphalt Road Texture with Zebra Crosswalks & Sidewalk Curbs */
+const roadTex = tex(512, 512, g => {
+  // Wet asphalt base
+  g.fillStyle = "#10162c";
+  g.fillRect(0, 0, 512, 512);
+  // Subtle road noise sheen
+  for (let i = 0; i < 650; i++) {
+    g.fillStyle = i % 2 ? "rgba(94,234,212,0.025)" : "rgba(255,255,255,0.02)";
+    g.fillRect((i * 73) % 512, (i * 137) % 512, 3, 2);
+  }
+  // Raised sidewalk blocks at corners
+  g.fillStyle = "#242c4a";
+  for (const px of [0, 424]) {
+    for (const py of [0, 424]) {
+      g.fillRect(px, py, 88, 88);
+    }
+  }
+  g.fillStyle = "#2b3556";
+  g.fillRect(0, 0, 80, 512);
+  g.fillRect(432, 0, 80, 512);
+  g.fillRect(0, 0, 512, 80);
+  g.fillRect(0, 432, 512, 80);
+  // Sidewalk curb highlight
+  g.strokeStyle = "#4c5b8a";
+  g.lineWidth = 4;
+  g.strokeRect(80, 80, 352, 352);
+  // Dashed amber/cyan lane markings
+  g.fillStyle = "#f2c95c";
+  for (let i = 104; i < 408; i += 44) {
+    g.fillRect(253, i, 6, 22);
+    g.fillRect(i, 253, 22, 6);
+  }
+  // Zebra crosswalk stripes at edges
+  g.fillStyle = "rgba(226,232,255,0.68)";
+  for (let s = 120; s < 392; s += 26) {
+    g.fillRect(s, 88, 12, 26);
+    g.fillRect(s, 398, 12, 26);
+    g.fillRect(88, s, 26, 12);
+    g.fillRect(398, s, 26, 12);
+  }
+});
+roadTex.wrapS = roadTex.wrapT = THREE.RepeatWrapping;
+roadTex.repeat.set(22, 22);
+roadTex.anisotropy = 8;
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(440, 440),
+  new THREE.MeshPhongMaterial({ map: roadTex, specular: 0x3b4d82, shininess: 42 })
+);
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+
+/* High-res Procedural Skyscraper Facade Textures */
+const KIND_HEX = [0x38bdf8, 0x2dd4bf, 0xf472b6];
+const ACCENT_HEX = ["#38bdf8", "#2dd4bf", "#f472b6"];
+const mats = ["#1d4d9c", "#0f766e", "#8a2b6e"].map((col, idx) => {
+  const win = base => tex(256, 512, g => {
+    g.fillStyle = base;
+    g.fillRect(0, 0, 256, 512);
+    // Vertical architectural mullions
+    g.fillStyle = "rgba(0,0,0,0.22)";
+    for (let x = 0; x < 256; x += 64) g.fillRect(x, 0, 5, 512);
+    // Varied window grid (warm gold, cool cyan, magenta, dark glass)
+    for (let y = 0; y < 22; y++) {
+      for (let x = 0; x < 6; x++) {
+        const seed = (x * 13 + y * 7 + idx * 5) % 19;
+        if (base === "#000000") {
+          g.fillStyle = seed < 5 ? "#ffe09a" : seed < 8 ? "#67e8f9" : seed === 10 ? "#f9a8d4" : "#000000";
+        } else {
+          g.fillStyle = seed < 5 ? "#ffe09a" : seed < 8 ? "#67e8f9" : seed === 10 ? "#f9a8d4" : "#0b1228";
+        }
+        g.fillRect(14 + x * 40, 12 + y * 21, 26, 13);
+      }
+    }
+    // Street-level lit shopfront awning strip
+    if (base !== "#000000") {
+      g.fillStyle = "#080d20";
+      g.fillRect(0, 474, 256, 38);
+      g.fillStyle = ACCENT_HEX[idx];
+      g.fillRect(0, 470, 256, 5);
+    }
+  });
+  return new THREE.MeshPhongMaterial({
+    map: win(col),
+    emissive: 0xffffff,
+    emissiveIntensity: 0.52,
+    emissiveMap: win("#000000"),
+    shininess: 65,
+    specular: 0x334477
+  });
+});
+
+/* Multi-tiered Skyscraper Geometries & Architectural Details */
+const heights = [10, 14, 18, 23];
+const boxes = heights.map(h => new THREE.BoxGeometry(8, h, 8));
+const tier2Geo = new THREE.BoxGeometry(5.6, 3.8, 5.6);
+const roofTrimGeo = new THREE.BoxGeometry(8.5, 0.42, 8.5);
+const tier2TrimGeo = new THREE.BoxGeometry(5.9, 0.28, 5.9);
+const spireGeo = new THREE.CylinderGeometry(0.06, 0.16, 4.6, 6);
+const spireLightGeo = new THREE.SphereGeometry(0.24, 8, 8);
+const spireRedMat = new THREE.MeshBasicMaterial({ color: 0xff3b5c });
+const spireCyanMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+const awningGeo = new THREE.BoxGeometry(3.4, 0.22, 1.4);
+const portalGeo = new THREE.BoxGeometry(2.6, 3.0, 0.22);
+const billboardGeo = new THREE.PlaneGeometry(1.1, 7.5);
+const ringGeo = new THREE.RingGeometry(5.4, 6.15, 36);
+const archGeo = new THREE.TorusGeometry(6.8, 0.16, 8, 36, Math.PI);
+const archMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42 });
+
+const beaconMat = KIND_HEX.map(c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, transparent: true, opacity: 0.65 }));
+const beaconBrightMat = KIND_HEX.map(c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, transparent: true, opacity: 0.98 }));
+const exploredMat = new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+
+const mkLabel = t => new THREE.SpriteMaterial({
+  map: tex(512, 96, g => {
+    g.fillStyle = "rgba(8,12,34,0.92)";
+    g.fillRect(4, 4, 504, 88);
+    g.strokeStyle = ACCENT_HEX[t.kind];
+    g.lineWidth = 5;
+    g.strokeRect(4, 4, 504, 88);
+    g.fillStyle = "#ffcf5c";
+    g.font = "bold 40px sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(t.name, 256, 48, 476);
+  }),
+  depthTest: false,
+  fog: false
+});
+let labels = TOPICS.map(mkLabel);
+
+const orbGeo = new THREE.OctahedronGeometry(0.62, 0);
+const orbRingGeo = new THREE.TorusGeometry(0.95, 0.06, 8, 24);
+const orbMat = new THREE.MeshBasicMaterial({ color: 0x5eead4 });
+const giftGeo = new THREE.BoxGeometry(1.05, 1.05, 1.05);
+const giftMat = new THREE.MeshBasicMaterial({ color: 0xff5fa2 });
+const ribbonMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+const poleGeo = new THREE.CylinderGeometry(0.08, 0.13, 4.4);
+const bulbGeo = new THREE.SphereGeometry(0.32, 8, 8);
+const coneGeo = new THREE.ConeGeometry(1.75, 4.2, 12, 1, true);
+const coneMat = new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: 0.11, side: THREE.DoubleSide, depthWrite: false });
+const leafGeo = new THREE.ConeGeometry(1.15, 2.4, 8);
+const leafTopGeo = new THREE.ConeGeometry(0.75, 1.8, 8);
+const trunkGeo = new THREE.CylinderGeometry(0.18, 0.24, 1.1);
+const greyMat = new THREE.MeshLambertMaterial({ color: 0x5b6782 });
+const warmMat = new THREE.MeshBasicMaterial({ color: 0xffe2a0 });
+const greenMat = new THREE.MeshLambertMaterial({ color: 0x16a374 });
+const treeAccentMat = new THREE.MeshBasicMaterial({ color: 0x5eead4 });
+const brownMat = new THREE.MeshLambertMaterial({ color: 0x5c3e2a });
+
+const glowMat = new THREE.SpriteMaterial({
+  map: tex(64, 64, g => {
+    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, "rgba(255,220,140,0.85)");
+    r.addColorStop(1, "rgba(255,220,140,0)");
+    g.fillStyle = r;
+    g.fillRect(0, 0, 64, 64);
+  }),
+  blending: THREE.AdditiveBlending,
+  depthWrite: false
+});
+const cyanHaloMat = new THREE.SpriteMaterial({
+  map: tex(64, 64, g => {
+    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, "rgba(94,234,212,0.88)");
+    r.addColorStop(1, "rgba(94,234,212,0)");
+    g.fillStyle = r;
+    g.fillRect(0, 0, 64, 64);
+  }),
+  blending: THREE.AdditiveBlending,
+  depthWrite: false
+});
+const goldHaloMat = new THREE.SpriteMaterial({
+  map: tex(64, 64, g => {
+    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, "rgba(255,207,92,0.9)");
+    r.addColorStop(1, "rgba(255,207,92,0)");
+    g.fillStyle = r;
+    g.fillRect(0, 0, 64, 64);
+  }),
+  blending: THREE.AdditiveBlending,
+  depthWrite: false
+});
+
+function points(n, spread, color, size) {
+  const a = new Float32Array(n * 3).map((_, i) => i % 3 === 1 ? Math.random() * spread / 2 : (Math.random() - 0.5) * spread);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(a, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color, size, fog: false }));
+  p.frustumCulled = false;
+  scene.add(p);
+  return p;
+}
+const stars = points(680, 440, 0xffffff, 0.7);
+stars.geometry.translate(0, 36, 0);
+const rain = points(1100, 72, 0x9cc4ff, 0.18);
+rain.visible = false;
+
+const moon = new THREE.Mesh(
+  new THREE.SphereGeometry(6, 22, 18),
+  new THREE.MeshBasicMaterial({ color: 0xfff3cf, fog: false })
+);
+const moonHalo = new THREE.Sprite(glowMat);
+moonHalo.scale.set(34, 34, 1);
+moon.add(moonHalo);
+scene.add(moon);
+
+/* Moving Futuristic Hover-Cars along Road Lanes */
+const hoverCars = [];
+const carGeo = new THREE.BoxGeometry(1.1, 0.4, 2.4);
+const carGlowGeo = new THREE.BoxGeometry(1.3, 0.12, 3.8);
+for (let i = 0; i < 18; i++) {
+  const axisX = i % 2 === 0;
+  const dir = i % 4 < 2 ? 1 : -1;
+  const col = i % 3 === 0 ? 0x38bdf8 : i % 3 === 1 ? 0xff5fa2 : 0xffcf5c;
+  const grp = new THREE.Group();
+  grp.add(new THREE.Mesh(carGeo, new THREE.MeshBasicMaterial({ color: col })));
+  const streak = new THREE.Mesh(carGlowGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.35 }));
+  streak.position.z = -dir * 1.4;
+  grp.add(streak);
+  if (axisX) grp.rotation.y = Math.PI / 2;
+  const lane = (Math.floor(Math.random() * 5) - 2) * 20 + (dir > 0 ? 1.8 : -1.8);
+  const pos = (Math.random() - 0.5) * 140;
+  grp.position.set(axisX ? pos : lane, 2.2 + (i % 3) * 1.9, axisX ? lane : pos);
+  scene.add(grp);
+  hoverCars.push({ grp, axisX, dir, speed: 18 + Math.random() * 14, offset: lane });
+}
+
+const sparks = [];
+function burst(px, pz) {
+  sfx.boom();
+  const p = points(100, 0, new THREE.Color().setHSL(Math.random(), 1, 0.65), 0.42);
+  p.position.set(px + Math.sin(h) * 6, 5.2, pz + Math.cos(h) * 6);
+  const a = p.geometry.attributes.position.array;
+  p.v = Array.from(a, () => (Math.random() - 0.5) * 13);
+  a.fill(0);
+  p.life = 1.45;
+  sparks.push(p);
+}
+
+const boostPuffs = [];
+function spawnBoostPuff(px, py, pz) {
+  const m = new THREE.Mesh(
+    new THREE.SphereGeometry(0.3, 6, 6),
+    new THREE.MeshBasicMaterial({ color: Math.random() > 0.5 ? 0xffcf5c : 0x38bdf8, transparent: true, opacity: 0.88 })
+  );
+  m.position.set(px, py, pz);
+  m.life = 0.38;
+  scene.add(m);
+  boostPuffs.push(m);
+}
+
+const cells = new Map(), eaten = new Set(), opened = new Set();
+const mod = (a, n) => (a % n + n) % n;
+
+function decorate(g, i, j) {
+  const put = (m, px, py, pz) => { m.position.set(i * 20 + px, py, j * 20 + pz); g.add(m); return m; };
+  put(new THREE.Mesh(poleGeo, greyMat), 3.5, 2.2, 3.5);
+  put(new THREE.Mesh(bulbGeo, warmMat), 3.5, 4.5, 3.5);
+  put(new THREE.Mesh(coneGeo, coneMat), 3.5, 2.2, 3.5);
+  put(new THREE.Sprite(glowMat), 3.5, 4.5, 3.5).scale.set(3.5, 3.5, 1);
+
+  for (const t of [8.2, 12.2]) {
+    put(new THREE.Mesh(trunkGeo, brownMat), 4.5, 0.55, t);
+    put(new THREE.Mesh(leafGeo, greenMat), 4.5, 2.1, t);
+    put(new THREE.Mesh(leafTopGeo, greenMat), 4.5, 3.3, t);
+    const ring = put(new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.04, 6, 16), treeAccentMat), 4.5, 1.85, t);
+    ring.rotation.x = Math.PI / 2;
+  }
+
+  // Floating holographic arch over select intersections
+  if (mod(i + j, 3) === 0) {
+    const arch = put(new THREE.Mesh(archGeo, archMat), 0, 0, 0);
+    arch.rotation.y = mod(i, 2) === 0 ? 0 : Math.PI / 2;
+  }
+}
+
+const antennaLights = [];
+function world(px, pz) {
+  const ci = Math.floor(px / 20), cj = Math.floor(pz / 20), keep = new Set();
+  for (let i = ci - 5; i <= ci + 5; i++) {
+    for (let j = cj - 5; j <= cj + 5; j++) {
+      const k = i + "," + j;
+      keep.add(k);
+      if (cells.has(k)) continue;
+      const id = mod(i * 5 + j * 7, TOPICS.length);
+      const t = TOPICS[id];
+      const g = new THREE.Group();
+      const hi = mod(i * 3 + j, 4);
+      const bh = heights[hi];
+      const cx = i * 20 + 10, cz = j * 20 + 10;
+
+      // Primary tower
+      const b = new THREE.Mesh(boxes[hi], mats[t.kind]);
+      b.position.set(cx, bh / 2, cz);
+
+      // Rooftop glowing neon trim
+      const trim = new THREE.Mesh(roofTrimGeo, beaconMat[t.kind]);
+      trim.position.set(cx, bh + 0.21, cz);
+
+      // Second architectural setback tier
+      const t2 = new THREE.Mesh(tier2Geo, mats[t.kind]);
+      t2.position.set(cx, bh + 1.9, cz);
+      const t2Trim = new THREE.Mesh(tier2TrimGeo, beaconMat[t.kind]);
+      t2Trim.position.set(cx, bh + 3.8, cz);
+
+      // Antenna spire with blinking aviation warning light
+      const spire = new THREE.Mesh(spireGeo, greyMat);
+      spire.position.set(cx, bh + 6.1, cz);
+      const blink = new THREE.Mesh(spireLightGeo, t.kind === 0 ? spireCyanMat : spireRedMat);
+      blink.position.set(cx, bh + 8.5, cz);
+      blink.phase = Math.random() * Math.PI * 2;
+      antennaLights.push(blink);
+
+      // Street-level entrance awning & glowing portal
+      const awning = new THREE.Mesh(awningGeo, beaconMat[t.kind]);
+      awning.position.set(cx, 3.2, cz - 4.4);
+      const portal = new THREE.Mesh(portalGeo, beaconBrightMat[t.kind]);
+      portal.position.set(cx, 1.5, cz - 4.02);
+
+      // Vertical holographic billboard strip on building side
+      const bill = new THREE.Mesh(billboardGeo, beaconMat[t.kind]);
+      bill.position.set(cx + 4.12, Math.min(bh - 3, 7.5), cz);
+      bill.rotation.y = Math.PI / 2;
+
+      // Ground entrance beacon ring
+      const ring = new THREE.Mesh(ringGeo, done.has(t.name) ? exploredMat : beaconMat[t.kind]);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(cx, 0.08, cz);
+
+      const s = new THREE.Sprite(labels[id]);
+      s.scale.set(7.2, 1.35, 1);
+      s.renderOrder = 9;
+
+      g.add(b, trim, t2, t2Trim, spire, blink, awning, portal, bill, ring, s);
+      decorate(g, i, j);
+
+      let gift = null;
+      if (!opened.has(k) && mod(i * 13 + j * 5, 7) === 0) {
+        gift = new THREE.Group();
+        const box = new THREE.Mesh(giftGeo, giftMat);
+        const r1 = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.22, 1.12), ribbonMat);
+        const r2 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.12, 1.12), ribbonMat);
+        const gh = new THREE.Sprite(goldHaloMat);
+        gh.scale.set(3.2, 3.2, 1);
+        gift.add(box, r1, r2, gh);
+        gift.position.set(cx, 1.15, j * 20);
+        g.add(gift);
+      }
+
+      let orb = null;
+      if (!eaten.has(k) && mod(i * 7 + j * 11, 3) === 0) {
+        orb = new THREE.Group();
+        const crystal = new THREE.Mesh(orbGeo, orbMat);
+        const oRing = new THREE.Mesh(orbRingGeo, orbMat);
+        oRing.rotation.x = Math.PI / 2.4;
+        const oh = new THREE.Sprite(cyanHaloMat);
+        oh.scale.set(2.8, 2.8, 1);
+        orb.add(crystal, oRing, oh);
+        orb.position.set(i * 20, 1.2, cz);
+        g.add(orb);
+      }
+
+      scene.add(g);
+      cells.set(k, { g, id, x: cx, z: cz, orb, gift, s, ring, blink });
+    }
+  }
+  for (const [k, c] of cells) {
+    if (!keep.has(k)) {
+      const idx = antennaLights.indexOf(c.blink);
+      if (idx > -1) antennaLights.splice(idx, 1);
+      scene.remove(c.g);
+      cells.delete(k);
+    }
+  }
+}
+
+/* Upgraded Tapered Snake with Glowing Dorsal Stripe & Orbiting Magnet Ring */
+const ballGeo = new THREE.SphereGeometry(0.7, 16, 12);
+const stripeGeo = new THREE.BoxGeometry(0.18, 0.16, 0.72);
+const stripeMat = new THREE.MeshBasicMaterial({ color: 0x5eead4 });
+const skin = [0x3fd46c, 0xffd147].map(c => new THREE.MeshPhongMaterial({ color: c, shininess: 60 }));
+const body = [];
+function seg() {
+  const m = new THREE.Mesh(ballGeo, skin[body.length % 2]);
+  const taper = Math.max(0.52, 1 - body.length * 0.012);
+  m.userData.baseScale = taper;
+  const st = new THREE.Mesh(stripeGeo, stripeMat);
+  st.position.set(0, 0.62, 0);
+  m.add(st);
+  scene.add(m);
+  body.push(m);
+}
+for (let i = 0; i < 10 + Math.min(orbs, 40); i++) seg();
+
+for (const ex of [-0.3, 0.3]) {
+  const e = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  e.position.set(ex, 0.42, 0.56);
+  const p = new THREE.Mesh(new THREE.SphereGeometry(0.095, 6, 6), new THREE.MeshBasicMaterial({ color: 0x0b1026 }));
+  p.position.set(0, 0, 0.14);
+  e.add(p);
+  body[0].add(e);
+}
+
+const magnetRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1.5, 0.055, 8, 28),
+  new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 })
+);
+magnetRing.rotation.x = Math.PI / 2;
+body[0].add(magnetRing);
+
+const crown = new THREE.Group();
+const crownMat = new THREE.MeshBasicMaterial({ color: 0xffd700 });
+const cBase = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.3, 0.22, 6), crownMat);
+crown.add(cBase);
+crown.position.set(0, 0.88, 0);
+crown.visible = level >= 2;
+body[0].add(crown);
+function updateCrown() { crown.visible = level >= 2; }
+
+let face = 0;
+let x = 0, z = 0, h = 0, jy = 0, vy = 0, day = false, open = false, near = null;
+const keys = {}, trail = [];
+for (let i = 0; i < body.length * 4; i++) trail.push([0, -i * 0.25]);
+
+/* =========================================================
+   6. LIVE RADAR MINI-MAP
+   ========================================================= */
+const radarCtx = $("radar").getContext("2d");
+function drawRadar() {
+  const w = 120, hR = 120, cx = w / 2, cy = hR / 2, scale = 1.05;
+  radarCtx.clearRect(0, 0, w, hR);
+  radarCtx.fillStyle = "rgba(9, 13, 34, 0.9)";
+  radarCtx.fillRect(0, 0, w, hR);
+
+  // Subtle range rings
+  radarCtx.strokeStyle = "rgba(255,255,255,0.12)";
+  radarCtx.lineWidth = 1;
+  radarCtx.beginPath();
+  radarCtx.arc(cx, cy, 28, 0, Math.PI * 2);
+  radarCtx.arc(cx, cy, 52, 0, Math.PI * 2);
+  radarCtx.stroke();
+
+  // Buildings, orbs, gifts
+  for (const c of cells.values()) {
+    const dx = (c.x - x) * scale;
+    const dz = (c.z - z) * scale;
+    if (Math.abs(dx) < 58 && Math.abs(dz) < 58) {
+      const t = TOPICS[c.id];
+      radarCtx.fillStyle = t.kind === 0 ? "#4f8cff" : t.kind === 1 ? "#2dd4bf" : "#ff66b2";
+      radarCtx.fillRect(cx + dx - 3.5, cy + dz - 3.5, 7, 7);
+      if (done.has(t.name)) {
+        radarCtx.strokeStyle = "#34d399";
+        radarCtx.lineWidth = 1.5;
+        radarCtx.strokeRect(cx + dx - 4, cy + dz - 4, 8, 8);
+      }
+    }
+    if (c.orb) {
+      const ox = (c.orb.position.x - x) * scale;
+      const oz = (c.orb.position.z - z) * scale;
+      if (Math.hypot(ox, oz) < 56) {
+        radarCtx.fillStyle = "#5eead4";
+        radarCtx.beginPath();
+        radarCtx.arc(cx + ox, cy + oz, 2.2, 0, Math.PI * 2);
+        radarCtx.fill();
+      }
+    }
+    if (c.gift) {
+      const gx = (c.gift.position.x - x) * scale;
+      const gz = (c.gift.position.z - z) * scale;
+      if (Math.hypot(gx, gz) < 56) {
+        radarCtx.fillStyle = "#ffe066";
+        radarCtx.beginPath();
+        radarCtx.arc(cx + gx, cy + gz, 2.6, 0, Math.PI * 2);
+        radarCtx.fill();
+      }
+    }
+  }
+
+  // Player heading arrow
+  radarCtx.save();
+  radarCtx.translate(cx, cy);
+  radarCtx.rotate(-face);
+  radarCtx.fillStyle = "#ffcf5c";
+  radarCtx.beginPath();
+  radarCtx.moveTo(0, 7);
+  radarCtx.lineTo(-4.5, -5);
+  radarCtx.lineTo(0, -2.5);
+  radarCtx.lineTo(4.5, -5);
+  radarCtx.closePath();
+  radarCtx.fill();
+  radarCtx.restore();
+}
+
+/* =========================================================
+   7. UI CARDS, LESSONS, PATTERNS, MINI-GAMES & DRAWER
+   ========================================================= */
+function el(tag, text, parent = $("card"), cls = "") {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = text;
+  parent.append(e);
+  return e;
+}
+
+function ask(label, fn) {
+  const row = el("div", "", $("card"), "row");
+  const i = el("input", "", row);
+  i.setAttribute("aria-label", label);
+  i.placeholder = label;
+  const b = el("button", "Check", row, "primary");
+  const out = el("div", "", $("card"), "feedback");
+  out.hidden = true;
+  const go = () => {
+    const val = i.value.trim();
+    if (!val) return;
+    const res = fn(val);
+    out.hidden = false;
+    out.textContent = res.msg;
+    out.className = "feedback " + (res.ok ? "ok" : "no");
+    i.value = "";
+    hud();
+  };
+  b.onclick = go;
+  i.onkeydown = e => { if (e.key === "Enter") go(); };
+  setTimeout(() => i.focus(), 40);
+}
+
+let rusty=new Set();try{rusty=new Set(JSON.parse(localStorage.getItem("city_rusty"))||[])}catch(e){}
+function rustyKey(t){return (inC?"C:":"P:")+t.name}
+function show(t) {
+  open = true;
+  $("drawer").hidden = true;
+  const newlyExplored = !done.has(t.name);
+  done.add(t.name);
+  if (newlyExplored) {
+    addXP(25);
+    score += 5;
+    toast(`Explored "${t.name}"! +25 XP`);
+    for (const c of cells.values()) {
+      if (TOPICS[c.id].name === t.name) c.ring.material = exploredMat;
+    }
+  }
+
+  const c = $("card");
+  c.hidden = false;
+  c.textContent = "";
+
+  const head = el("div", "", c, "card-head");
+  el("span", t.kind === 0 ? "Lesson" : t.kind === 1 ? "Pattern" : "Mini-Game", head, "tag");
+  const closeBtn = el("button", "Close (Esc)", head);
+  closeBtn.onclick = close;
+
+  el("h2", t.name, c);
+  el("p", t.why, c);
+
+  if (t.hint) {
+    const hBox = el("div", "Hint: " + t.hint, c, "hint-box");
+    hBox.hidden = true;
+    const hBtn = el("button", "💡 Show Hint", c);
+    hBtn.onclick = () => { hBox.hidden = !hBox.hidden; hBtn.textContent = hBox.hidden ? "💡 Show Hint" : "Hide Hint"; };
+  }
+
+  if (t.kind === 0) {
+    const pre = el("pre", "", c);
+    pre.innerHTML = highlightCode(t.code);
+    el("div", "⚠️ Watch out: " + t.trap, c, "callout");
+
+    let cur = LQ[t.name]();
+    const qText = el("p", "Your turn: " + cur[0], c);
+    qText.style.fontWeight = "700";
+    const next = () => {
+      cur = LQ[t.name]();
+      qText.textContent = "Your turn: " + cur[0];
+    };
+    const nextBtn = el("button", "Another question", c);
+    nextBtn.onclick = next;
+
+    ask("Answer", v => {
+      if (v != cur[1]) {
+        sfx.no();
+        return { ok: false, msg: "Not yet. Trace the code line by line (or click Show Hint)." };
+      }
+      sfx.ok();
+      score += 10;
+      addXP(20);
+      next();
+      return { ok: true, msg: "Correct! +10 score, +20 XP. Here is a new one." };
+    });
+  } else if (t.kind === 1) {
+    const pre = el("pre", "", c);
+    pre.innerHTML = highlightCode(t.code);
+    el("p", "Choose n (1 to 300, the limit keeps your browser responsive):", c);
+    const row = el("div", "", c, "row");
+    const slider = el("input", "", row);
+    slider.type = "range"; slider.min = 1; slider.max = 25; slider.value = 5;
+    const num = el("input", "", row);
+    num.type = "number"; num.min = 1; num.max = 300; num.value = 5; num.style.width = "82px";
+    const out = el("pre", "", c);
+    const render = val => {
+      const n = Math.max(1, Math.min(300, parseInt(val, 10) || 1));
+      num.value = n;
+      if (n <= 25) slider.value = n;
+      out.textContent = t.draw(n);
+    };
+    slider.oninput = () => render(slider.value);
+    num.oninput = () => render(num.value);
+    render(5);
+  } else {
+    game(t.name);
+  }
+  hud();
+}
+
+function game(name) {
+  if (name === "Reaction test") {
+    const b = el("button", "Start", $("card"), "primary");
+    const out = el("p", "", $("card"));
+    let t = 0, timer = 0;
+    b.onclick = () => {
+      if (t) {
+        const ms = Math.round(performance.now() - t);
+        const pts = Math.max(1, Math.round((600 - ms) / 20));
+        out.textContent = `${ms} ms — +${pts} score!`;
+        score += pts; addXP(10); sfx.ok();
+        t = 0; b.textContent = "Again"; hud();
+      } else if (timer) {
+        clearTimeout(timer); timer = 0;
+        out.textContent = "Too early!"; sfx.no();
+        b.textContent = "Again";
+      } else {
+        b.textContent = "Wait...";
+        timer = setTimeout(() => { timer = 0; t = performance.now(); b.textContent = "NOW!"; }, rr(1000, 3200));
+      }
+    };
+    return;
+  }
+  if (name === "Memory match") {
+    const box = el("div", "", $("card"));
+    box.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px";
+    const icons = ["🐍", "🚀", "🌙", "🍎", "🎲", "⭐"];
+    let first = null, busy = false, left = 6;
+    for (const ic of [...icons, ...icons].sort(() => Math.random() - 0.5)) {
+      const b = el("button", "?", box);
+      b.style.fontSize = "26px"; b.style.padding = "10px 0";
+      b.onclick = () => {
+        if (busy || b.textContent !== "?") return;
+        b.textContent = ic;
+        if (!first) { first = b; return; }
+        const a = first; first = null;
+        if (a.textContent === ic) {
+          sfx.ok();
+          if (!--left) {
+            score += 30; addXP(35); hud();
+            el("div", "All pairs found! +30 score, +35 XP", $("card"), "feedback ok");
+          }
+        } else {
+          busy = true;
+          setTimeout(() => { a.textContent = b.textContent = "?"; busy = false; }, 700);
+        }
+      };
+    }
+    return;
+  }
+
+  const q = el("pre", "", $("card"));
+  let secret = 1 + rr(0, 99), tries = 0, streak = 0, cur = "";
+  const next = () => {
+    if (name === "Math sprint") {
+      const a = 2 + rr(0, 7 + streak * 3), b = 2 + rr(0, 9);
+      q.textContent = `${a} × ${b}`;
+      cur = String(a * b);
+    } else if (QS[name]) {
+      const [p, a] = QS[name]();
+      q.textContent = p;
+      cur = String(a);
+    } else {
+      q.textContent = "Ready! Type your first guess (1–100) or move.";
+    }
+  };
+  next();
+
+  ask("Your answer", v => {
+    if (name === "Guess the number") {
+      tries++;
+      const n = Number(v);
+      if (isNaN(n)) return { ok: false, msg: "Type a valid number." };
+      if (n !== secret) {
+        sfx.no();
+        return { ok: false, msg: n < secret ? "Higher ▲" : "Lower ▼" };
+      }
+      const pts = Math.max(5, 40 - tries * 5);
+      score += pts; addXP(20); sfx.gift();
+      const msg = `Got it in ${tries} tries! +${pts} score. New number picked.`;
+      secret = 1 + rr(0, 99); tries = 0;
+      return { ok: true, msg };
+    }
+    if (name === "Rock paper scissors") {
+      const o = ["rock", "paper", "scissors"], y = o.indexOf(v.toLowerCase());
+      if (y < 0) return { ok: false, msg: "Type rock, paper or scissors." };
+      const p = rr(0, 2), r = (y - p + 3) % 3;
+      if (r === 1) { score += 5; addXP(10); sfx.ok(); }
+      return { ok: r === 1, msg: `Computer chose ${o[p]}. ${["Draw!", "You win! +5", "You lose."][r]}` };
+    }
+    const ok = name === "General quiz" ? v.toLowerCase() === cur.toLowerCase() : v === cur;
+    const was = cur;
+    if (ok) { score += 5 + streak; addXP(12); streak++; sfx.ok(); }
+    else { streak = 0; sfx.no(); }
+    next();
+    return { ok, msg: ok ? `Correct! Streak ${streak} 🔥` : `The answer was: ${was}` };
+  });
+}
+
+function toggleDrawer() {
+  const d = $("drawer");
+  if (!d.hidden) { d.hidden = true; open = false; return; }
+  open = true;
+  $("card").hidden = true;
+  d.hidden = false;
+  d.textContent = "";
+  const head = el("div", "", d, "card-head");
+  el("span", inC ? "C City Topics" : "Python City Topics", head, "tag");
+  el("button", "Close", head).onclick = () => { d.hidden = true; open = false; };
+  el("h2", `Progress: ${TOPICS.filter(t => done.has(t.name)).length} / ${TOPICS.length}`, d);
+  const grid = el("div", "", d, "topic-grid");
+  TOPICS.forEach(t => {
+    const isDone = done.has(t.name);
+    const btn = el("button", "", grid, "topic-item" + (isDone ? " explored" : ""));
+    const left = el("span", "", btn, "left");
+    const dot = el("i", "", left, "dot");
+    dot.style.background = t.kind === 0 ? "#4f8cff" : t.kind === 1 ? "#2dd4bf" : "#ff66b2";
+    el("span", t.name, left);
+    el("span", rusty.has(rustyKey(t)) ? "🟠 Rusty: review" : isDone ? "✓ Done" : "Open", btn, "status");
+    if (rusty.has(rustyKey(t))) grid.prepend(btn);
+    btn.onclick = () => show(t);
+  });
+}
+
+function close() {
+  open = false;
+  $("card").hidden = true;
+  $("drawer").hidden = true;
+  if (document.activeElement) document.activeElement.blur();
+}
+
+/* =========================================================
+   8. CONTROLS, UTILITIES & CITY SWITCH
+   ========================================================= */
+const enter = () => { if (near && !open) show(TOPICS[near.id]); };
+$("go").onclick = enter;
+
+const utils = [
+  ["Topics", toggleDrawer],
+  ["Day/Night", () => {
+    day = !day;
+    const c = day ? 0x8fc7f0 : 0x0b102d;
+    scene.background.set(c);
+    scene.fog.color.set(day ? 0xb9dcfa : 0x0e1438);
+    skyDome.material.map = day ? skyDayTex : skyNightTex;
+    skyDome.material.needsUpdate = true;
+    stars.visible = moon.visible = !day;
+    sun.intensity = day ? 1.1 : 0.65;
+  }],
+  ["Rain", () => { rain.visible = !rain.visible; }],
+  ["Jump", () => { if (!jy) { vy = 9.5; sfx.jump(); } }],
+  ["Fireworks", () => burst(x, z)],
+  ["🔊 Sound", e => { muted = !muted; e.target.textContent = muted ? "🔇 Muted" : "🔊 Sound"; }],
+  ["Go to C city", e => {
+    inC = !inC;
+    close();
+    TOPICS = inC ? [...CT] : [...PY];
+    labels = TOPICS.map(mkLabel);
+    Object.assign(QS, inC ? CQS : PQS);
+    for (const c of cells.values()) scene.remove(c.g);
+    cells.clear();
+    mats.forEach(m => m.color.set(inC ? 0xffb070 : 0xffffff));
+    x = z = h = face = 0;
+    trail.length = 0;
+    for (let i = 0; i < body.length * 4; i++) trail.push([0, -i * 0.25]);
+    e.target.textContent = inC ? "Go to Python city" : "Go to C city";
+    hud();
+    toast(`Welcome to ${inC ? "C" : "Python"} City!`);
+  }]
+];
+
+utils.forEach(([label, fn]) => {
+  const b = el("button", label, $("utilBar"));
+  b.onclick = ev => { initAudio(); fn(ev); b.blur(); };
+});
+
+addEventListener("keydown", e => {
+  if (e.key === "Escape") return close();
+  if (open) return;
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+  if (k === "e") { e.preventDefault(); enter(); }
+  if (k === " ") { e.preventDefault(); if (!jy) { vy = 9.5; sfx.jump(); } }
+  if (k === "f") burst(x, z);
+  if (k === "m") {
+    muted = !muted;
+    toast(muted ? "Sound muted" : "Sound unmuted");
+  }
+});
+addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+for (const b of document.querySelectorAll("[data-k]")) {
+  b.onpointerdown = () => { initAudio(); keys[b.dataset.k] = true; };
+  b.onpointerup = b.onpointerleave = b.onpointercancel = () => { keys[b.dataset.k] = false; };
+}
+
+/* =========================================================
+   9. MAIN GAME LOOP
+   ========================================================= */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+
+  if (comboTimer > 0) {
+    comboTimer -= dt;
+    if (comboTimer <= 0) { combo = 0; hud(); }
+  }
+
+  let boosting = false;
+  let turning = 0;
+  if (!open) {
+    // Camera-relative movement: Up follows the camera's current forward
+    // direction; Left/Right strafe across the view without rotating the snake.
+    const fwd = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
+    const strafe = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+    boosting = !!(keys.shift && fwd && boost > 1);
+    const speed = boosting ? 24.5 : 13.5;
+    if (boosting) {
+      boost = Math.max(0, boost - 32 * dt);
+      if (Math.random() < 0.6) spawnBoostPuff(x, 0.55 + jy, z);
+    } else {
+      boost = Math.min(100, boost + 18 * dt);
+    }
+    $("boostFill").style.width = `${boost}%`;
+
+    // Camera forward is the snake's straight-ahead travel direction.
+    // Strafe is perpendicular to it, so changing the camera angle naturally
+    // changes what Up/Down mean without changing the snake's facing animation.
+    const moveAngle = h + cameraYaw;
+    const forwardX = Math.sin(moveAngle), forwardZ = Math.cos(moveAngle);
+    const rightX = -Math.cos(moveAngle), rightZ = Math.sin(moveAngle);
+    const moveLen = Math.hypot(fwd, strafe) || 1;
+    const moveX = (forwardX * fwd + rightX * strafe) / moveLen;
+    const moveZ = (forwardZ * fwd + rightZ * strafe) / moveLen;
+    if (fwd || strafe) {
+      const turn = Math.atan2(moveX, moveZ) - face;
+      face += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 14);
+    }
+    const v = speed * dt;
+    vy -= 26 * dt;
+    jy = Math.max(0, jy + vy * dt);
+    if (!jy) vy = 0;
+
+    const nx = x + moveX * v, nz = z + moveZ * v;
+    const hit = (a, b) => Math.abs(mod(a, 20) - 10) < 4.7 && Math.abs(mod(b, 20) - 10) < 4.7;
+    if (!hit(nx, z)) x = nx;
+    if (!hit(x, nz)) z = nz;
+  }
+
+  world(x, z);
+  near = null;
+  for (const [k, c] of cells) {
+    const isNear = Math.hypot(c.x - x, c.z - z) < 10.5;
+    if (isNear) near = c;
+    // Pulse ground entrance ring
+    const t = TOPICS[c.id];
+    const pulse = 1 + Math.sin(now / 320 + c.x) * (isNear ? 0.08 : 0.03);
+    c.ring.scale.set(pulse, pulse, 1);
+    if (!done.has(t.name)) c.ring.material = isNear ? beaconBrightMat[t.kind] : beaconMat[t.kind];
+
+    if (c.orb) {
+      c.orb.position.y = 1.2 + Math.sin(now / 280 + c.x) * 0.34;
+      c.orb.rotation.y = now / 450;
+      if (Math.hypot(c.orb.position.x - x, c.orb.position.z - z) < 1.85) {
+        c.g.remove(c.orb); c.orb = null; eaten.add(k);
+        orbs++; combo++; comboTimer = 4.5;
+        const pts = 2 * Math.min(combo, 5);
+        score += pts; addXP(8);
+        sfx.orb(combo);
+        if (body.length < 60) seg();
+        hud();
+      }
+    }
+    if (c.gift) {
+      c.gift.rotation.y = now / 450;
+      c.gift.position.y = 1.15 + Math.sin(now / 320) * 0.22;
+      if (Math.hypot(c.gift.position.x - x, c.gift.position.z - z) < 1.95) {
+        c.g.remove(c.gift); c.gift = null; opened.add(k);
+        score += 10; addXP(18); sfx.gift();
+        toast(`🎁 Gift! +10 score. ${pick(FACTS)}`);
+        hud();
+      }
+    }
+  }
+
+  // Blink aviation lights on skyscraper spires
+  for (let i = 0; i < antennaLights.length; i++) {
+    const bl = antennaLights[i];
+    bl.visible = Math.sin(now / 320 + bl.phase) > -0.2;
+  }
+
+  // Glide futuristic hover-cars around player region
+  for (let i = 0; i < hoverCars.length; i++) {
+    const hc = hoverCars[i];
+    if (hc.axisX) {
+      hc.grp.position.x += hc.dir * hc.speed * dt;
+      if (hc.grp.position.x - x > 95) hc.grp.position.x = x - 95;
+      if (hc.grp.position.x - x < -95) hc.grp.position.x = x + 95;
+      hc.grp.position.z = Math.round(z / 20) * 20 + (hc.offset % 20);
+    } else {
+      hc.grp.position.z += hc.dir * hc.speed * dt;
+      if (hc.grp.position.z - z > 95) hc.grp.position.z = z - 95;
+      if (hc.grp.position.z - z < -95) hc.grp.position.z = z + 95;
+      hc.grp.position.x = Math.round(x / 20) * 20 + (hc.offset % 20);
+    }
+  }
+
+  if (Math.hypot(x - trail[0][0], z - trail[0][1]) > 0.24) {
+    trail.unshift([x, z]);
+    trail.length = Math.min(trail.length, body.length * 4);
+  }
+  const stretch = jy > 0.05 ? 1 + Math.min(0.25, Math.abs(vy) * 0.025) : 1;
+  body.forEach((m, i) => {
+    const p = i ? trail[Math.min(i * 4, trail.length - 1)] : [x, z];
+    const wiggle = i ? Math.sin(now / 155 - i * 0.65) * 0.13 : 0;
+    m.position.set(p[0] + wiggle * Math.cos(face), 0.7 + jy * Math.max(0, 1 - i * 0.04), p[1] - wiggle * Math.sin(face));
+    const bs = m.userData.baseScale || 1;
+    m.scale.set((bs / Math.sqrt(stretch)), bs * stretch, (bs / Math.sqrt(stretch)));
+  });
+  body[0].rotation.y = face;
+  crown.rotation.y = now / 800;
+  magnetRing.rotation.z = now / 650;
+
+  skyDome.position.set(x, 0, z);
+  stars.position.set(x, 0, z);
+  moon.position.set(x - 68, 58, z + 135);
+  rain.position.set(x, (-now * 0.036) % 16, z);
+
+  // Subtle dynamic lightning flash when rain is active
+  if (rain.visible && !day) {
+    if (Math.random() < 0.004) {
+      scene.background.set(0x3a4880);
+      setTimeout(() => { if (!day) scene.background.set(0x0b102d); }, 70);
+    }
+  }
+
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i], a = p.geometry.attributes.position;
+    for (let n = 0; n < a.array.length; n++) a.array[n] += p.v[n] * dt;
+    a.needsUpdate = true;
+    if ((p.life -= dt) < 0) {
+      scene.remove(p); p.geometry.dispose(); p.material.dispose(); sparks.splice(i, 1);
+    }
+  }
+  for (let i = boostPuffs.length - 1; i >= 0; i--) {
+    const m = boostPuffs[i];
+    m.scale.multiplyScalar(0.92);
+    m.material.opacity -= dt * 2.5;
+    if ((m.life -= dt) <= 0) {
+      scene.remove(m); m.geometry.dispose(); m.material.dispose(); boostPuffs.splice(i, 1);
+    }
+  }
+
+  ground.position.set(Math.round(x / 20) * 20, 0, Math.round(z / 20) * 20);
+  const orbitHeading = h + cameraYaw;
+  const horizontalDistance = cameraDistance * Math.cos(cameraPitch);
+  const targetY = 1.5;
+  cam.position.set(
+    x - Math.sin(orbitHeading) * horizontalDistance,
+    targetY + cameraDistance * Math.sin(cameraPitch),
+    z - Math.cos(orbitHeading) * horizontalDistance
+  );
+  cam.lookAt(x + Math.sin(h) * 3.5, targetY, z + Math.cos(h) * 3.5);
+
+  for (const c of cells.values()) {
+    const dx = cam.position.x - c.x, dz = cam.position.z - c.z, m = Math.max(Math.abs(dx), Math.abs(dz));
+    c.s.visible = m > 5 && Math.hypot(dx, dz) < 36;
+    if (c.s.visible) {
+      c.s.position.set(c.x + dx * 4.4 / m, 5.2, c.z + dz * 4.4 / m);
+      const f = Math.min(1, cam.position.distanceTo(c.s.position) / 22) * Math.min(1, cam.aspect);
+      c.s.scale.set(6.2 * f, 1.16 * f, 1);
+    }
+  }
+
+  $("tip").hidden = !near || open;
+  if (near) {
+    $("tip").innerHTML = `Press <b>E</b> or <b>Enter</b>: ${TOPICS[near.id].name}`;
+  }
+
+  codeHuntTick(now);
+  r2UpdateWorld(now, dt);
+  drawRadar();
+  R.render(scene, cam);
+  requestAnimationFrame(frame);
+}
+
+hud();
+requestAnimationFrame(frame);
+
+
+
+/* =========================================================
+   CODE HUNT — ordered Python token hunt with decoys, timer,
+   streaks and difficulty progression. Integrated with frame().
+   ========================================================= */
+const CODE_HUNT_LEVELS = [
+ {name:"Print a greeting",goal:"Build a valid print statement.",parts:["print","(","'Hello'",")"],decoys:["println","[","Hello",";"],answer:"print('Hello')",result:"Hello",tier:"Rookie"},
+ {name:"Add two numbers",goal:"Print the sum of 8 and 13.",parts:["print","(","8","+","13",")"],decoys:["-","*","18","input"],answer:"print(8 + 13)",result:"21",tier:"Rookie"},
+ {name:"A tiny loop",goal:"Create a loop that visits 0, 1 and 2.",parts:["for","i","in","range","(","3",")",":"],decoys:["while","of","2",";","["],answer:"for i in range(3):",result:"Repeats for i = 0, 1, 2",tier:"Scout"},
+ {name:"Condition check",goal:"Run the block only when x is greater than 10.",parts:["if","x",">","10",":"],decoys:["=","==","<","then",";"],answer:"if x > 10:",result:"The block runs when x is above 10",tier:"Scout"},
+ {name:"List comprehension",goal:"Build a list of squares from nums.",parts:["[","n","**","2","for","n","in","nums","]"],decoys:["{","*","while","of",")"],answer:"[n ** 2 for n in nums]",result:"A new list containing each number squared",tier:"Cipher"},
+ {name:"Function blueprint",goal:"Define add with two parameters a and b.",parts:["def","add","(","a",",","b",")",":"],decoys:["func","return",";","[","=="],answer:"def add(a, b):",result:"A function named add with two inputs",tier:"Cipher"},
+ {name:"Filter the even numbers",goal:"Keep only even values from nums.",parts:["[","n","for","n","in","nums","if","n","%","2","==","0","]"],decoys:["odd","=","1","while",";","{","else"],answer:"[n for n in nums if n % 2 == 0]",result:"A list containing only even values",tier:"Expert"},
+ {name:"Nested logic",goal:"Check whether n is between 5 and 20 inclusive.",parts:["if","5","<=","n","<=","20",":"],decoys:["and","or","<","=","then",";"],answer:"if 5 <= n <= 20:",result:"True for values from 5 through 20",tier:"Expert"}
+];
+let codeHunt=null, codeHuntIndex=0, codeHuntWins=0;
+const codeHuntHud=$("codeHuntHud");
+function codeHuntChip(label,color="#ffd23f"){
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex(384,128,g=>{g.fillStyle=color;g.fillRect(5,5,374,118);g.strokeStyle="#fff8";g.lineWidth=5;g.strokeRect(7,7,370,114);g.fillStyle="#10152d";g.font="bold 48px monospace";g.textAlign="center";g.textBaseline="middle";g.fillText(label,192,66,350)}),depthTest:false,fog:false}));
+ sprite.scale.set(Math.max(2.4,Math.min(5.2,1.7+label.length*.12)),1.55,1);sprite.renderOrder=11;return sprite;
+}
+function codeHuntPlace(item,index){
+ // Streets only, spaced apart, and in front of the camera while there is room.
+ const inBlock=(a,b)=>Math.abs(mod(a,20)-10)<5.5&&Math.abs(mod(b,20)-10)<5.5;
+ const v=new THREE.Vector3();let px=x,pz=z;cam.updateMatrixWorld();
+ for(let tries=0;tries<900;tries++){
+  const angle=Math.random()*Math.PI*2,radius=9+Math.random()*30;
+  px=x+Math.cos(angle)*radius;pz=z+Math.sin(angle)*radius;
+  if(inBlock(px,pz))continue;
+  if(codeHunt.items.some(o=>o!==item&&Math.hypot(o.sprite.position.x-px,o.sprite.position.z-pz)<(tries<700?5.5:3)))continue;
+  v.set(px,1.65,pz).project(cam);
+  if(tries>=500||(v.z<1&&Math.abs(v.x)<.85&&v.y<.55&&v.y>-.7))break;
+ }
+ item.sprite.position.set(px,1.65,pz);
+}
+function codeHuntRender(){
+ if(!codeHunt){codeHuntHud.hidden=true;return}
+ const h=codeHunt,task=CODE_HUNT_LEVELS[h.level];
+ const assembled=h.parts.slice(0,h.next).join(" ");
+ const secs=Math.max(0,Math.ceil((h.deadline-performance.now())/1000));
+ codeHuntHud.hidden=open;
+ codeHuntHud.innerHTML=`<strong>🐍 CODE HUNT · ${task.tier} · ${h.level+1}/${CODE_HUNT_LEVELS.length}</strong><br>${task.goal}<code>${assembled||"▢"} ${h.next<h.parts.length?"▢":"✓"}</code><small>Next: ${h.next+1}/${h.parts.length} · Time: ${secs}s · Mistakes: ${h.mistakes}/3 · Streak: ${codeHuntWins}</small>`;
+}
+function codeHuntClean(){if(!codeHunt)return;for(const item of codeHunt.items)scene.remove(item.sprite);for(const mesh of codeHunt.worn)mesh.parent?.remove(mesh);codeHunt=null;codeHuntHud.hidden=true}
+function codeHuntStart(){
+ codeHuntClean();const levelIndex=codeHuntIndex%CODE_HUNT_LEVELS.length,task=CODE_HUNT_LEVELS[levelIndex];
+ const tokens=[...task.parts.map((token,i)=>({token,correct:true,order:i})),...task.decoys.map(token=>({token,correct:false,order:-1}))];
+ // Shuffle the field so the player must identify both the right token and its order.
+ for(let i=tokens.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[tokens[i],tokens[j]]=[tokens[j],tokens[i]]}
+ codeHunt={level:levelIndex,parts:task.parts,next:0,items:[],worn:[],mistakes:0,deadline:performance.now()+90000,finished:false};
+ tokens.forEach((entry,i)=>{const item={...entry,sprite:codeHuntChip(entry.token,"#ffd23f")};codeHunt.items.push(item);codeHuntPlace(item,i);scene.add(item.sprite)});
+ codeHuntRender();toast("Code Hunt started: collect the correct tokens in exact Python order. Some tokens are decoys!");
+}
+function codeHuntStop(){codeHuntClean();toast("Code Hunt paused.")}
+function codeHuntWrong(item){const h=codeHunt;if(!h)return;h.mistakes++;sfx.no();toast(`Wrong token or order! ${3-h.mistakes} mistake(s) left.`);codeHuntPlace(item,h.items.indexOf(item));if(h.mistakes>=3){toast("Hunt failed. Restarting this challenge.");codeHuntStart()}else codeHuntRender()}
+function codeHuntCollect(item){const h=codeHunt;if(!h||h.finished)return;if(!item.correct||item.token!==h.parts[h.next]){codeHuntWrong(item);return}
+ scene.remove(item.sprite);h.items.splice(h.items.indexOf(item),1);const worn=codeHuntChip(item.token,"#7dffd0");worn.scale.set(1.2,.58,1);body[1+(h.next%(body.length-1))].add(worn);worn.position.y=1.25;h.worn.push(worn);h.next++;sfx.ok();
+ if(h.next>=h.parts.length){h.finished=true;const bonus=Math.max(20,80-Math.floor((performance.now()-(h.deadline-90000))/1000));score+=bonus;codeHuntWins++;codeHuntIndex++;addXP(25);save();hud();burst(x,z);toast(`Challenge solved! +${bonus} score, +25 XP. ${h.parts.length} tokens assembled.`);codeHuntHud.innerHTML=`<strong>✓ CODE ASSEMBLED · +${bonus} SCORE</strong><code>${CODE_HUNT_LEVELS[h.level].answer}</code><small>Expected result: ${CODE_HUNT_LEVELS[h.level].result}</small>`;setTimeout(()=>{if(codeHunt===h)codeHuntStart()},3500)}else codeHuntRender();
+}
+function codeHuntTick(now){if(!codeHunt)return;const gap=now-(codeHunt.seen??now);codeHunt.seen=now;if(inC){codeHuntClean();toast("Code Hunt is available in Python City only.");return}if(codeHunt.finished){codeHuntHud.hidden=open;return}if(open)codeHunt.deadline+=gap;if(now>codeHunt.deadline){toast("Time's up! Try the challenge again.");codeHuntStart();return}if(!open&&!codeHunt.finished){for(const item of [...codeHunt.items]){if(Math.hypot(item.sprite.position.x-x,item.sprite.position.z-z)<2.15){codeHuntCollect(item);break}}}codeHuntRender()}
+const codeHuntButton=document.createElement("button");codeHuntButton.type="button";codeHuntButton.textContent="🐍 Code Hunt";codeHuntButton.style.width="auto";codeHuntButton.addEventListener("click",()=>{codeHuntButton.blur();if(inC){toast("Code Hunt lives in Python City.");return}if(codeHunt)codeHuntStop();else codeHuntStart()});$("utilBar").prepend(codeHuntButton);
+
+/* =========================================================
+   ROUND 2 SYSTEMS — Pyodide Lab, Academy, Bosses, Evolution,
+   3D district gates, waypoint navigation and achievements.
+   All scene animation is integrated into the existing frame().
+   ========================================================= */
+const R2_STORAGE_KEY = "python_snake_city_round2";
+let r2LifetimeXP = 0;
+let r2AcademyDone = new Set();
+let r2BossWins = new Set();
+let r2BossProgress = { syntax: 0, loops: 0, recursion: 0 };
+let r2ActiveSkin = 0;
+let r2Achievements = new Set();
+let r2VisitedDistricts = new Set();
+let r2BestScore = score;
+let r2ActiveBoss = null;
+let r2BossGroup = null;
+let r2BossPips = [];
+let r2DistrictGates = [];
+let r2Waypoint = null;
+let r2Worker = null;
+let r2WorkerUrl = null;
+let r2WorkerBoot = null;
+let r2WorkerResolve = null;
+let r2WorkerReject = null;
+let r2WorkerBootTimer = 0;
+let r2WorkerJob = 0;
+const r2Pending = new Map();
+
+function r2Save() {
+  try {
+  localStorage.setItem(R2_STORAGE_KEY, JSON.stringify({
+    version: 3,
+    lifetimeXP: r2LifetimeXP,
+    academyDone: [...r2AcademyDone],
+    bossWins: [...r2BossWins],
+    bossProgress: r2BossProgress,
+    activeSkin: r2ActiveSkin,
+    achievements: [...r2Achievements],
+    visitedDistricts: [...r2VisitedDistricts],
+    bestScore: r2BestScore
+  }));
+  } catch (e) { /* Private browsing or storage quota: game remains playable. */ }
+}
+
+try {
+  const saved = JSON.parse(localStorage.getItem(R2_STORAGE_KEY) || "null");
+  if (saved && typeof saved === "object") {
+    const earned = Number(saved.lifetimeXP);
+    if (Number.isFinite(earned) && earned >= 0) r2LifetimeXP = earned;
+    r2AcademyDone = new Set(Array.isArray(saved.academyDone) ? saved.academyDone : []);
+    r2BossWins = new Set(Array.isArray(saved.bossWins) ? saved.bossWins : []);
+    if (saved.bossProgress && typeof saved.bossProgress === "object") {
+      for (const key of Object.keys(r2BossProgress)) {
+        const n = Number(saved.bossProgress[key]);
+        r2BossProgress[key] = Number.isFinite(n) ? Math.max(0, Math.min(3, Math.floor(n))) : 0;
+      }
+    }
+    r2ActiveSkin = Math.max(0, Math.min(7, Number(saved.activeSkin) || 0));
+    r2Achievements = new Set(Array.isArray(saved.achievements) ? saved.achievements : []);
+    r2VisitedDistricts = new Set(Array.isArray(saved.visitedDistricts) ? saved.visitedDistricts : []);
+    r2BestScore = Math.max(score, Number(saved.bestScore) || 0);
+  }
+} catch (e) {}
+
+// Migrate existing level/XP saves to lifetime XP if this is the first Round 2 launch.
+if (!r2LifetimeXP) {
+  for (let lvl = 1; lvl < level; lvl++) r2LifetimeXP += xpNeeded(lvl);
+  r2LifetimeXP += xp;
+}
+
+const r2BaseSave = save;
+save = function() { r2BaseSave(); r2Save(); };
+const r2BaseAddXP = addXP;
+addXP = function(amount) {
+  const safeAmount = Math.max(0, Number(amount) || 0);
+  r2BaseAddXP(safeAmount);
+  r2LifetimeXP += safeAmount;
+  r2Save();
+};
+
+const r2Skins = [
+  { name: "Neon Classic", a: "#3fd46c", b: "#ffd147", stripe: "#5eead4", cost: 0 },
+  { name: "Solar Flare", a: "#ffd166", b: "#ff7b35", stripe: "#fff0a6", cost: 65 },
+  { name: "Cyber Rose", a: "#ff58c8", b: "#9b4dff", stripe: "#ffc2ed", cost: 140 },
+  { name: "Toxic Byte", a: "#9dff57", b: "#31b86b", stripe: "#e3ff9b", cost: 230 },
+  { name: "Arctic Pulse", a: "#9deaff", b: "#3976d8", stripe: "#ffffff", cost: 340 },
+  { name: "Void Runner", a: "#9b8cff", b: "#34246d", stripe: "#d5caff", cost: 470 },
+  { name: "Gold Circuit", a: "#ffe08a", b: "#b87816", stripe: "#ffffff", cost: 620 },
+  { name: "Quantum", a: "#ffffff", b: "#5efcff", stripe: "#ff4fd8", cost: 800 }
+];
+const r2SkinMaterials = r2Skins.map(s => [s.a, s.b].map(color => new THREE.MeshPhongMaterial({
+  color, shininess: 85, emissive: color, emissiveIntensity: 0.16
+})));
+const r2StripeMaterials = r2Skins.map(s => new THREE.MeshBasicMaterial({ color: s.stripe }));
+function r2ApplySkin() {
+  const palette = r2SkinMaterials[r2ActiveSkin] || r2SkinMaterials[0];
+  body.forEach((segment, index) => {
+    segment.material = palette[index % 2];
+    const stripe = segment.children.find(child => child.geometry === stripeGeo);
+    if (stripe) stripe.material = r2StripeMaterials[r2ActiveSkin];
+  });
+  if (magnetRing) magnetRing.material.color.set(r2Skins[r2ActiveSkin].stripe);
+}
+const r2BaseSeg = seg;
+seg = function() { r2BaseSeg(); r2ApplySkin(); };
+r2ApplySkin();
+
+const r2AcademyChallenges = [
+  { id:"a1", tier:0, name:"Add two values", brief:"Print the sum of the two variables.", starter:"apples = 7\noranges = 8\n# TODO: print the total\n", expected:"15", hint:"Use print(apples + oranges)." },
+  { id:"a2", tier:0, name:"Double a range", brief:"Print each number from 1 to 4 multiplied by 2, one per line.", starter:"for number in range(1, 5):\n    # TODO: print number times 2\n    pass\n", expected:"2\n4\n6\n8", hint:"Put print(number * 2) inside the loop." },
+  { id:"a3", tier:0, name:"First and last", brief:"Print the first and last character of the word, separated by one space.", starter:'word = "Python"\n# TODO: use indexing to print P and n\n', expected:"P n", hint:"The first character is word[0]; the last is word[-1]." },
+  { id:"a4", tier:1, name:"Filter even numbers", brief:"Print the even numbers from 1 through 6, one per line.", starter:"for number in range(1, 7):\n    # TODO: check whether number is even\n    pass\n", expected:"2\n4\n6", hint:"An even number has number % 2 == 0." },
+  { id:"a5", tier:1, name:"Write a function", brief:"Complete rectangle_area so it returns width multiplied by height. Print the area for 6 by 7.", starter:"def rectangle_area(width, height):\n    # TODO: return the area\n    pass\n\nprint(rectangle_area(6, 7))\n", expected:"42", hint:"Use return width * height." },
+  { id:"a6", tier:1, name:"Average a list", brief:"Print the average of the values in the list.", starter:"scores = [10, 20, 30]\n# TODO: print the average\n", expected:"20.0", hint:"Use sum(scores) divided by len(scores)." },
+  { id:"a7", tier:2, name:"Recursive sum", brief:"Complete sum_to(n) recursively and print the sum from 1 to 10.", starter:"def sum_to(n):\n    # TODO: base case and recursive case\n    pass\n\nprint(sum_to(10))\n", expected:"55", hint:"Base case: n <= 1. Recursive case: n + sum_to(n - 1)." },
+  { id:"a8", tier:2, name:"List comprehension", brief:"Use a list comprehension to print the squares of 1 through 5 as a list.", starter:"numbers = [1, 2, 3, 4, 5]\n# TODO: print a list of the squares\n", expected:"[1, 4, 9, 16, 25]", hint:"Try [n * n for n in numbers]." },
+  { id:"a9", tier:2, name:"FizzBuzz starter", brief:"Loop from 1 to 5. Print Fizz for multiples of 3, otherwise print the number.", starter:"for number in range(1, 6):\n    # TODO: if divisible by 3 print Fizz\n    # otherwise print the number\n    pass\n", expected:"1\n2\nFizz\n4\n5", hint:"Use if number % 3 == 0, followed by else." }
+];
+
+const r2Bosses = [
+  { id:"syntax", title:"Syntax Sentinel", subtitle:"Guardian of Syntax Plaza", district:"Loop Quarter", color:0x38bdf8, reward:90, stages:[
+    { name:"Power the core", brief:"Print the sum of energy and bonus.", starter:"energy = 17\nbonus = 25\n# TODO: print the total\n", expected:"42", hint:"print(energy + bonus)" },
+    { name:"Pass the checkpoint", brief:"Print ACCESS GRANTED when score is at least 80.", starter:"score = 85\nif score >= 80:\n    # TODO: print ACCESS GRANTED\n    pass\n", expected:"ACCESS GRANTED", hint:'Put print("ACCESS GRANTED") inside the if block.' },
+    { name:"Decode the signal", brief:"Print the city name in uppercase.", starter:'city_name = "neon"\n# TODO: print the uppercase version\n', expected:"NEON", hint:"Use city_name.upper()." }
+  ]},
+  { id:"loops", title:"Loop Leviathan", subtitle:"Guardian of Iteration Quarter", district:"Function Heights", color:0xf472b6, reward:130, requires:"syntax", stages:[
+    { name:"Charge the reactor", brief:"Add the numbers 1 through 5 and print the total.", starter:"total = 0\nfor number in range(1, 6):\n    # TODO: add number to total\n    pass\nprint(total)\n", expected:"15", hint:"Use total += number inside the loop." },
+    { name:"Break the wave", brief:"Print multiples of 3 from 1 through 12, one per line.", starter:"for number in range(1, 13):\n    # TODO: check divisibility by 3\n    pass\n", expected:"3\n6\n9\n12", hint:"Check number % 3 == 0." },
+    { name:"Compress the pattern", brief:"Use a list comprehension to print the square of each value in values.", starter:"values = [1, 2, 3, 4]\n# TODO: print the squared values as a list\n", expected:"[1, 4, 9, 16]", hint:"Use [value * value for value in values]." }
+  ]},
+  { id:"recursion", title:"Recursion Core", subtitle:"Guardian of Function Heights", district:"Algorithm Core", color:0xffcf5c, reward:180, requires:"loops", stages:[
+    { name:"Forge a function", brief:"Complete square(n) so it returns n squared. Print square(7).", starter:"def square(n):\n    # TODO: return n * n\n    pass\n\nprint(square(7))\n", expected:"49", hint:"Return n * n." },
+    { name:"Unlock the factorial", brief:"Complete factorial recursively and print factorial(5).", starter:"def factorial(n):\n    # TODO: base case for n <= 1\n    # TODO: recursive case\n    pass\n\nprint(factorial(5))\n", expected:"120", hint:"Return 1 for n <= 1; otherwise return n * factorial(n - 1)." },
+    { name:"Stabilize the core", brief:"Write sum_to(n) recursively and print sum_to(10).", starter:"def sum_to(n):\n    # TODO: base case\n    # TODO: recursive case\n    pass\n\nprint(sum_to(10))\n", expected:"55", hint:"Return n when n <= 1; otherwise return n + sum_to(n - 1)." }
+  ]}
+];
+
+const r2DistrictDefs = [
+  { id:"syntax", name:"Syntax Plaza", x:0, z:-80, color:0x38bdf8, requirement:null },
+  { id:"loops", name:"Iteration Quarter", x:80, z:-80, color:0xf472b6, requirement:"syntax" },
+  { id:"functions", name:"Function Heights", x:-80, z:80, color:0x2dd4bf, requirement:"loops" },
+  { id:"algorithms", name:"Algorithm Core", x:80, z:80, color:0xffcf5c, requirement:"recursion" }
+];
+function r2DistrictUnlocked(def) { return !def.requirement || r2BossWins.has(def.requirement); }
+
+function r2BuildGate(def) {
+  const group = new THREE.Group();
+  const color = new THREE.Color(def.color);
+  const glow = new THREE.MeshBasicMaterial({ color, transparent:true, opacity:0.85 });
+  const dim = new THREE.MeshBasicMaterial({ color:0x64748b, transparent:true, opacity:0.22 });
+  const pillarGeo = new THREE.CylinderGeometry(0.28, 0.42, 6.2, 8);
+  const postL = new THREE.Mesh(pillarGeo, glow); postL.position.set(-3,3.1,0);
+  const postR = new THREE.Mesh(pillarGeo, glow); postR.position.set(3,3.1,0);
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(6.8,0.42,0.65), glow); lintel.position.y=6.15;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.35,0.16,10,32), glow); ring.position.y=3.25;
+  const floorRing = new THREE.Mesh(new THREE.TorusGeometry(4.7,0.12,8,40), glow); floorRing.rotation.x=-Math.PI/2; floorRing.position.y=0.12;
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.62,1), new THREE.MeshBasicMaterial({color:0xffffff})); core.position.set(0,3.2,0.18);
+  const labelTex = tex(512,96,g=>{g.clearRect(0,0,512,96);g.fillStyle="rgba(5,10,30,.88)";g.fillRect(4,4,504,88);g.strokeStyle="#ffcf5c";g.lineWidth=4;g.strokeRect(4,4,504,88);g.fillStyle="#ffffff";g.font="bold 34px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(def.name,256,48,470)});
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({map:labelTex,transparent:true,depthTest:false})); label.position.set(0,8.2,0); label.scale.set(10,1.9,1);
+  group.add(postL,postR,lintel,ring,floorRing,core,label);
+  group.position.set(def.x,0,def.z);
+  scene.add(group);
+  return { def, group, glow, dim, ring, core, floorRing, label, unlocked:false };
+}
+r2DistrictGates = r2DistrictDefs.map(r2BuildGate);
+
+const r2Balloons = [0xff6b6b,0xffd93d,0x6bcBff,0xc77dff].map((color,index)=>{
+  const group=new THREE.Group();
+  const envelope=new THREE.Mesh(new THREE.SphereGeometry(1.9,14,12),new THREE.MeshPhongMaterial({color,shininess:75,emissive:color,emissiveIntensity:0.12}));envelope.scale.y=1.25;group.add(envelope);
+  const basket=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.55,0.72),new THREE.MeshLambertMaterial({color:0x805a3d}));basket.position.y=-2.55;group.add(basket);
+  const ropeMat=new THREE.LineBasicMaterial({color:0xe8d5a8});
+  for(const sx of [-0.55,0.55]){const points=[new THREE.Vector3(sx*0.8,-1.4,0),new THREE.Vector3(sx*0.5,-2.3,0)];group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),ropeMat));}
+  scene.add(group);return{group,index,phase:index*1.7,anchorX:Math.random()*90-45,anchorZ:Math.random()*90-45};
+});
+
+const r2WaypointGroup = new THREE.Group();
+const r2Beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35,2.0,30,12,1,true), new THREE.MeshBasicMaterial({color:0xffcf5c,transparent:true,opacity:0.18,side:THREE.DoubleSide,depthWrite:false}));
+r2Beam.position.y=17;
+const r2WaypointRing = new THREE.Mesh(new THREE.TorusGeometry(2.4,0.12,8,32), new THREE.MeshBasicMaterial({color:0xffcf5c,transparent:true,opacity:0.95}));
+r2WaypointRing.rotation.x=-Math.PI/2; r2WaypointRing.position.y=0.2;
+const r2WaypointOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.9,1), new THREE.MeshBasicMaterial({color:0xfff3b0})); r2WaypointOrb.position.y=2.1;
+r2WaypointGroup.add(r2Beam,r2WaypointRing,r2WaypointOrb); scene.add(r2WaypointGroup); r2WaypointGroup.visible=false;
+
+function r2UpdateGateMaterials() {
+  r2DistrictGates.forEach(gate=>{
+    gate.unlocked=r2DistrictUnlocked(gate.def);
+    const material=gate.unlocked?gate.glow:gate.dim;
+    gate.group.children.forEach(child=>{ if(child.material && child!==gate.label && child!==gate.core) child.material=material; });
+    gate.core.material.color.set(gate.unlocked?0xffffff:0x64748b);
+    gate.label.material.opacity=gate.unlocked?1:0.45;
+  });
+}
+r2UpdateGateMaterials();
+
+function r2CreateBossEntity(boss) {
+  r2RemoveBossEntity();
+  const group = new THREE.Group();
+  const mainMat = new THREE.MeshStandardMaterial({color:boss.color,metalness:0.58,roughness:0.24,emissive:boss.color,emissiveIntensity:0.42});
+  const darkMat = new THREE.MeshStandardMaterial({color:0x11172d,metalness:0.72,roughness:0.3});
+  const eyeMat = new THREE.MeshBasicMaterial({color:0xffffff});
+  const core = new THREE.Mesh(new THREE.DodecahedronGeometry(2.55,1),mainMat); core.position.y=4.1; group.add(core);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(3.55,0.17,10,40),new THREE.MeshBasicMaterial({color:boss.color,transparent:true,opacity:0.82})); ring.position.y=4.1; group.add(ring);
+  for(const sign of [-1,1]){
+    const horn=new THREE.Mesh(new THREE.ConeGeometry(0.65,2.2,7),mainMat); horn.position.set(sign*1.65,6.5,0); horn.rotation.z=sign*-0.34; group.add(horn);
+    const eye=new THREE.Mesh(new THREE.SphereGeometry(0.34,12,10),eyeMat); eye.position.set(sign*0.88,4.65,2.15); group.add(eye);
+    const pupil=new THREE.Mesh(new THREE.SphereGeometry(0.14,8,8),darkMat); pupil.position.set(sign*0.88,4.65,2.43); group.add(pupil);
+  }
+  const base=new THREE.Mesh(new THREE.TorusGeometry(4.8,0.16,8,40),new THREE.MeshBasicMaterial({color:boss.color,transparent:true,opacity:0.78})); base.rotation.x=-Math.PI/2; base.position.y=0.16; group.add(base);
+  r2BossPips=[];
+  for(let i=0;i<3;i++){
+    const pip=new THREE.Mesh(new THREE.SphereGeometry(0.3,10,8),new THREE.MeshBasicMaterial({color:0xff4b78}));
+    pip.position.set((i-1)*1.0,8.1,0); group.add(pip); r2BossPips.push(pip);
+  }
+  group.position.set(x+Math.sin(h)*18,0,z+Math.cos(h)*18);
+  scene.add(group); r2BossGroup=group;
+  r2UpdateBossPips();
+}
+function r2RemoveBossEntity(){ if(r2BossGroup){scene.remove(r2BossGroup);r2BossGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();});r2BossGroup=null;} r2BossPips=[]; r2ActiveBoss=null; }
+function r2UpdateBossPips(){
+  if(!r2ActiveBoss)return;
+  const progress=r2BossProgress[r2ActiveBoss.id]||0;
+  r2BossPips.forEach((pip,i)=>{pip.visible=i>=progress;});
+}
+
+function r2UpdateWorld(now,dt){
+  const t=now||performance.now();
+  r2Balloons.forEach(balloon=>{
+    if(Math.hypot(balloon.anchorX-x,balloon.anchorZ-z)>115){balloon.anchorX=x+(Math.random()*120-60);balloon.anchorZ=z+(Math.random()*120-60);}
+    balloon.group.position.set(balloon.anchorX+Math.sin(t/2500+balloon.phase)*5,28+Math.sin(t/1150+balloon.phase)*2.2,balloon.anchorZ+Math.cos(t/3100+balloon.phase)*5);
+    balloon.group.rotation.z=Math.sin(t/1700+balloon.phase)*0.06;
+  });
+  r2DistrictGates.forEach((gate,i)=>{
+    gate.group.rotation.y=Math.sin(t/1800+i)*0.035;
+    gate.ring.rotation.z=t/2100+i;
+    gate.core.rotation.y=t/700;
+    gate.core.position.y=3.3+Math.sin(t/420+i)*0.28;
+    if(gate.unlocked)gate.floorRing.material.opacity=0.65+Math.sin(t/350+i)*0.22;
+  });
+  if(compassTarget){
+    r2WaypointGroup.visible=true;
+    r2WaypointGroup.position.set(compassTarget.x,0,compassTarget.z);
+    r2WaypointOrb.rotation.y=t/500;
+    r2WaypointRing.rotation.z=t/1300;
+    r2WaypointRing.material.opacity=0.62+Math.sin(t/230)*0.28;
+    const distance=Math.hypot(compassTarget.x-x,compassTarget.z-z);
+    if(distance<9.5 && !compassTarget.arrived){
+      compassTarget.arrived=true;
+      if(compassTarget.districtId && !r2VisitedDistricts.has(compassTarget.districtId)){
+        r2VisitedDistricts.add(compassTarget.districtId);addXP(25);score+=15;r2Save();hud();
+        toast(`District landmark reached: ${compassTarget.name} · +25 XP`);
+      }else toast(`Destination reached: ${compassTarget.name}. Press E near a building to explore.`);
+    }
+  }else r2WaypointGroup.visible=false;
+  if(r2BossGroup){
+    r2BossGroup.position.y=0.25+Math.sin(t/380)*0.28;
+    r2BossGroup.rotation.y=Math.sin(t/950)*0.22;
+    r2BossGroup.rotation.z=Math.sin(t/640)*0.025;
+  }
+}
+
+const r2BaseDrawRadar = drawRadar;
+drawRadar = function(){
+  r2BaseDrawRadar();
+  if(compassTarget){
+    const dx=(compassTarget.x-x)*1.05, dz=(compassTarget.z-z)*1.05;
+    if(Math.abs(dx)<55 && Math.abs(dz)<55){
+      radarCtx.save();radarCtx.strokeStyle="#ffcf5c";radarCtx.fillStyle="#fff1ac";radarCtx.lineWidth=2;
+      radarCtx.beginPath();radarCtx.arc(60+dx,60+dz,5.5,0,Math.PI*2);radarCtx.fill();radarCtx.stroke();radarCtx.restore();
+    }
+  }
+  r2DistrictGates.forEach(g=>{
+    const dx=(g.def.x-x)*1.05,dz=(g.def.z-z)*1.05;
+    if(Math.abs(dx)<55&&Math.abs(dz)<55){radarCtx.fillStyle=g.unlocked?"#ffcf5c":"#566179";radarCtx.fillRect(57+dx,57+dz,6,6);}
+  });
+};
+
+const r2WorkerSource = `
+importScripts("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js");
+const pyReady = loadPyodide({indexURL:"https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"});
+pyReady.then(()=>postMessage({type:"ready"})).catch(error=>postMessage({type:"boot-error",message:String(error&&error.message||error)}));
+onmessage = async event => {
+  const id=event.data.id, code=event.data.code;
+  let output="";
+  const append = value => { if(output.length<100000) output += String(value)+"\\n"; };
+  try {
+    const py=await pyReady;
+    py.setStdout({batched:append});
+    py.setStderr({batched:append});
+    const scope=py.globals.get("dict")();
+    try { await py.runPythonAsync(code,{globals:scope}); }
+    finally { scope.destroy(); }
+    postMessage({type:"done",id,output:output.slice(0,100000),error:""});
+  } catch(error) {
+    postMessage({type:"done",id,output:output.slice(0,100000),error:String(error&&error.message||error).slice(-2400)});
+  }
+};`;
+
+function r2DestroyWorker(reason){
+  if(r2WorkerBootTimer){clearTimeout(r2WorkerBootTimer);r2WorkerBootTimer=0;}
+  if(r2Worker){r2Worker.terminate();r2Worker=null;}
+  if(r2WorkerUrl){URL.revokeObjectURL(r2WorkerUrl);r2WorkerUrl=null;}
+  if(r2WorkerReject){const reject=r2WorkerReject;r2WorkerReject=null;r2WorkerResolve=null;reject(new Error(reason||"Python worker stopped."));}
+  for(const [id,p] of r2Pending){clearTimeout(p.timer);p.reject(new Error(reason||"Python worker stopped."));}
+  r2Pending.clear();r2WorkerBoot=null;
+}
+function r2EnsureWorker(){
+  if(r2Worker && r2WorkerBoot)return r2WorkerBoot;
+  r2WorkerBoot=new Promise((resolve,reject)=>{
+    r2WorkerResolve=resolve;r2WorkerReject=reject;
+    try{
+      r2WorkerUrl=URL.createObjectURL(new Blob([r2WorkerSource],{type:"text/javascript"}));
+      r2Worker=new Worker(r2WorkerUrl);
+      r2Worker.onmessage=event=>{
+        const data=event.data||{};
+        if(data.type==="ready"){
+          if(r2WorkerBootTimer){clearTimeout(r2WorkerBootTimer);r2WorkerBootTimer=0;}
+          const done=r2WorkerResolve;r2WorkerResolve=null;r2WorkerReject=null;if(done)done();
+        }else if(data.type==="boot-error"){
+          r2DestroyWorker("Python engine failed to load: "+(data.message||"Check your internet connection."));
+        }else if(data.type==="done"){
+          const pending=r2Pending.get(data.id);if(!pending)return;
+          clearTimeout(pending.timer);r2Pending.delete(data.id);pending.resolve({output:data.output||"",error:data.error||""});
+        }
+      };
+      r2Worker.onerror=()=>r2DestroyWorker("Python worker failed. Check that your browser allows WebAssembly and workers.");
+      r2WorkerBootTimer=setTimeout(()=>r2DestroyWorker("Python took too long to load. Check your connection and try again."),60000);
+    }catch(error){r2DestroyWorker(error.message||"Could not start the Python worker.");}
+  });
+  return r2WorkerBoot;
+}
+async function r2RunPython(code,timeoutMs=15000){
+  await r2EnsureWorker();
+  if(!r2Worker)throw new Error("Python engine is not available.");
+  if(r2Pending.size)throw new Error("A Python program is already running.");
+  const id=++r2WorkerJob;
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>r2DestroyWorker("Execution stopped after 15 seconds. Check for an infinite loop."),timeoutMs);
+    r2Pending.set(id,{resolve,reject,timer});
+    try{r2Worker.postMessage({id,code:String(code)});}catch(error){clearTimeout(timer);r2Pending.delete(id);reject(error);}
+  });
+}
+function r2NormalizeOutput(value){return String(value||"").replace(/\r/g,"").split("\n").map(line=>line.replace(/[ \t]+$/g,"")).join("\n").trim();}
+
+const r2Rules={
+ "Add two values":{uses:["apples","oranges"]},
+ "Double a range":{loop:1},
+ "First and last":{has:/word\s*\[/},
+ "Filter even numbers":{loop:1},
+ "Write a function":{test:"assert rectangle_area(3, 5) == 15"},
+ "Average a list":{uses:["scores"]},
+ "Recursive sum":{test:"assert sum_to(4) == 10",recurse:"sum_to"},
+ "List comprehension":{has:/\[[^\]]*\bfor\b/},
+ "FizzBuzz starter":{loop:1,has:/\bif\b/},
+ "Power the core":{uses:["energy","bonus"]},
+ "Pass the checkpoint":{uses:["score"],has:/\bif\b/},
+ "Decode the signal":{has:/\.upper\s*\(/},
+ "Charge the reactor":{loop:1},
+ "Break the wave":{loop:1},
+ "Compress the pattern":{has:/\[[^\]]*\bfor\b/},
+ "Forge a function":{test:"assert square(4) == 16"},
+ "Unlock the factorial":{test:"assert factorial(4) == 24",recurse:"factorial"},
+ "Stabilize the core":{test:"assert sum_to(4) == 10",recurse:"sum_to"},
+ "The Fibonacci Vault":{loop:1},
+ "Prime Sentinel":{loop:1,has:/%/},
+ "The List Cipher":{loop:1,has:/%/,uses:["values"]}
+};
+/* Returns true when the code really does the task, not just prints the answer. */
+async function r2SolvesTask(task,code){
+  const rule=r2Rules[task.name||task.title];if(!rule)return true;
+  const bare=String(code).replace(/("""|''')[\s\S]*?\1|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|#.*/g,m=>m[0]==="#"?"":'""');
+  const count=name=>(bare.match(new RegExp("\\b"+name+"\\b","g"))||[]).length;
+  if(rule.loop&&!/\b(for|while)\b/.test(bare))return false;
+  if(rule.has&&!rule.has.test(bare))return false;
+  if(rule.uses&&rule.uses.some(n=>count(n)<2))return false;
+  if(rule.recurse&&count(rule.recurse)<3)return false;
+  if(rule.test){const r=await r2RunPython(code+"\n"+rule.test);if(r.error)return false;}
+  return true;
+}
+
+function r2Panel(title,subtitle){
+  open=true;$("drawer").hidden=true;
+  const c=$("card");c.hidden=false;c.textContent="";
+  c.setAttribute("role","dialog");c.setAttribute("aria-modal","true");c.setAttribute("aria-label",title);c.tabIndex=-1;
+  const header=el("div","",c,"card-head");
+  el("span","ROUND 2 · NEON DISTRICT",header,"tag");
+  const closeBtn=el("button","Close",header);closeBtn.onclick=close;
+  el("h2",title,c);if(subtitle)el("p",subtitle,c);
+  return c;
+}
+function r2Button(parent,label,handler,cls=""){const b=el("button",label,parent,cls);b.onclick=handler;return b;}
+function r2OpenPythonLab(starter='print("Hello, Python Snake City!")\n'){
+  const c=r2Panel("🐍 Python Lab","Write and run real Python in a separate Web Worker. The first launch downloads the Python runtime and may take a little longer.");
+  el("div","PYTHON 3 · ISOLATED WORKER · 15-SECOND EXECUTION LIMIT",c,"r2-chip");
+  const editor=el("textarea","",c,"r2-editor");editor.value=starter;editor.spellcheck=false;editor.setAttribute("aria-label","Python code editor");
+  const examples=el("div","",c,"r2-utility-row");
+  [["Hello","print('Hello, Python Snake City!')"],["Loops","for n in range(1, 6):\n    print(n, n * n)"],["Functions","def greet(name):\n    return f'Welcome, {name}!'\n\nprint(greet('Coder'))"]].forEach(([label,code])=>r2Button(examples,label,()=>{editor.value=code;editor.focus();}));
+  const controls=el("div","",c,"row");
+  const runBtn=r2Button(controls,"▶ Run code",async()=>{await runEditor();},"primary");
+  const stopBtn=r2Button(controls,"■ Stop",()=>{r2DestroyWorker("Stopped by learner.");status.textContent="Execution stopped.";runBtn.disabled=false;stopBtn.disabled=true;});stopBtn.disabled=true;
+  const clearBtn=r2Button(controls,"Clear output",()=>{output.textContent="Program output will appear here.";status.textContent="Output cleared.";});
+  traceUI(c,editor);
+  const status=el("p","Ready. Press Run code to start the Python engine.",c,"r2-muted");
+  const output=el("pre","Program output will appear here.",c,"r2-output");
+  async function runEditor(){
+    runBtn.disabled=true;stopBtn.disabled=false;status.textContent="Starting Python runtime…";output.textContent="Running…";
+    try{const result=await r2RunPython(editor.value);output.textContent=result.output||"(Program finished with no printed output.)";if(result.error){output.textContent+=(result.output?"\n":"")+"ERROR:\n"+result.error;status.textContent="Program finished with an error.";}else status.textContent="Program finished successfully.";}
+    catch(error){output.textContent=error.message||String(error);status.textContent="Execution did not complete.";}
+    finally{runBtn.disabled=false;stopBtn.disabled=true;}
+  }
+  el("p","Tip: print() displays output. You can edit the starter code, run it again, or paste your own Python exercises.",c,"r2-muted");
+  return c;
+}
+
+async function r2RunEditor(editor,output,status,buttons){
+  buttons.forEach(b=>b.disabled=true);status.textContent="Running Python…";output.textContent="Running…";
+  try{
+    const result=await r2RunPython(editor.value);
+    output.textContent=result.output||"(No output printed.)";
+    if(result.error){output.textContent+=(result.output?"\n":"")+"ERROR:\n"+result.error;status.textContent="Python reported an error. Fix it and try again.";return {ok:false,result};}
+    status.textContent="Run completed. Compare the output with the challenge goal.";return {ok:true,result};
+  }catch(error){output.textContent=error.message||String(error);status.textContent="Could not execute this program.";return {ok:false,error};}
+  finally{buttons.forEach(b=>b.disabled=false);}
+}
+function r2OpenCodingTask(task,kind){
+  const c=r2Panel(task.name,task.brief);
+  el("span",kind==="academy"?"PYTHON ACADEMY CHALLENGE":"BOSS BATTLE · LIVE PYTHON",c,"r2-chip");
+  const editor=el("textarea","",c,"r2-editor");editor.value=task.starter;editor.spellcheck=false;editor.setAttribute("aria-label","Challenge Python editor");
+  const output=el("pre","Your program output will appear here.",c,"r2-output");
+  const status=el("p","Complete the TODO comments, then run your solution.",c,"r2-muted");
+  traceUI(c,editor);
+  const controls=el("div","",c,"row");
+  const runBtn=r2Button(controls,"▶ Run",()=>r2RunEditor(editor,output,status,[runBtn,checkBtn]),"primary");
+  const checkBtn=r2Button(controls,"✓ Check solution",async()=>{
+    const outcome=await r2RunEditor(editor,output,status,[runBtn,checkBtn]);
+    if(!outcome.ok)return;
+    if(task.test){
+      const t=await r2RunPython(editor.value+"\n"+task.test).catch(e=>({error:e.message}));
+      if(t.error){status.textContent="Tests failed: "+t.error.trim().split("\n").pop();return;}
+    }else if(r2NormalizeOutput(outcome.result.output)!==r2NormalizeOutput(task.expected)){
+      status.textContent="Not quite yet. Your code ran, but its output does not match the challenge. Check the hint and try again.";
+      return;
+    }
+    if(!task.test&&!(await r2SolvesTask(task,editor.value))){
+      status.textContent="The output matches, but the code doesn't solve the task. Use the variables, loop or function the brief asks for.";
+      return;
+    }
+    if(kind==="academy"){
+      if(!r2AcademyDone.has(task.id)){
+        r2AcademyDone.add(task.id);score+=25;addXP(35);hud();r2Save();
+        status.textContent="CHALLENGE CLEARED! +25 score · +35 XP. Your progress is saved.";
+        toast("Academy challenge cleared: "+task.name);
+      }else status.textContent="Correct! You have already claimed this challenge reward.";
+      const back=r2Button(c,"Back to Academy",r2AcademyPanel);
+      checkBtn.disabled=true;
+      }else if(kind==="boss"){
+      const boss=r2Bosses.find(b=>b.id===task.bossId);
+      if(!boss)return;
+      const current=r2BossProgress[boss.id]||0;
+      if(current===task.stageIndex){
+        r2BossProgress[boss.id]=current+1;score+=30;addXP(40);r2UpdateBossPips();hud();r2Save();
+        const visual=c.querySelector(".r2-boss-visual");if(visual){visual.classList.remove("r2-boss-hit");void visual.offsetWidth;visual.classList.add("r2-boss-hit");}
+        if(r2BossProgress[boss.id]>=3){
+          r2BossWins.add(boss.id);addXP(boss.reward);r2UpdateGateMaterials();hud();r2Save();
+          status.textContent=`GUARDIAN DEFEATED! +${boss.reward} bonus XP. ${boss.district} is now unlocked.`;
+          toast(`${boss.title} defeated · ${boss.district} unlocked!`);
+          if(r2BossGroup)burst(r2BossGroup.position.x,r2BossGroup.position.z);
+          r2RemoveBossEntity();
+          r2Button(c,"Return to Boss Arena",r2BossPanel);
+        }else{
+          status.textContent=`PHASE ${current+1}/3 CLEARED! +40 XP. The guardian is damaged. Next phase unlocked.`;
+          r2Button(c,"Continue the fight",()=>r2BossFight(boss),"primary");
+        }
+        checkBtn.disabled=true;
+      }else status.textContent="This phase is already cleared. Continue to the next phase.";
+    }
+  },"primary");
+  const hintBox=el("p","Hint: "+task.hint,c,"hint-box");hintBox.hidden=true;
+  const hintBtn=r2Button(controls,"💡 Hint",()=>{hintBox.hidden=!hintBox.hidden;hintBtn.textContent=hintBox.hidden?"💡 Hint":"Hide hint";});
+  el("p","Code runs in a Web Worker. If a program loops forever, it is stopped automatically.",c,"r2-muted");
+}
+
+function r2AcademyPanel(){
+  const completed=r2AcademyDone.size;
+  const c=r2Panel("🎓 Python Academy","A practical campaign: solve coding exercises by writing Python and running your own solutions.");
+  el("p",`Progress: ${completed}/9 challenges · ${r2LifetimeXP} lifetime XP`,c);
+  const progress=el("div","",c,"r2-progress");const fill=el("i","",progress);fill.style.width=(completed/9*100)+"%";
+  const tiers=["Beginner","Intermediate","Advanced"];
+  tiers.forEach((tier,index)=>{
+    const unlocked=completed>=index*3;
+    const section=el("div","",c,"r2-section");
+    el("h3",`${unlocked?"🔓":"🔒"} ${tier} · ${r2AcademyChallenges.filter(t=>t.tier===index&&r2AcademyDone.has(t.id)).length}/3`,section);
+    const list=el("div","",section);
+    r2AcademyChallenges.filter(t=>t.tier===index).forEach(task=>{
+      const doneAlready=r2AcademyDone.has(task.id);
+      const b=r2Button(list,`${doneAlready?"✓":"▶"} ${task.name}   ${doneAlready?"COMPLETED":unlocked?"OPEN":"LOCKED"}`,()=>r2OpenCodingTask(task,"academy"),"r2-list-btn");
+      b.disabled=!unlocked;
+      if(doneAlready)b.style.borderColor="#34d399";
+    });
+  });
+  el("p","Unlock Intermediate after 3 Beginner challenges and Advanced after 6 total challenges.",c,"r2-muted");
+}
+
+function r2BossPanel(){
+  r2RemoveBossEntity();
+  const c=r2Panel("⚔ Boss Arena","Three 3D guardians. Each has three phases, and every successful hit requires a working Python program.");
+  el("p",`Guardians defeated: ${r2BossWins.size}/3 · Total boss phases cleared: ${Object.values(r2BossProgress).reduce((a,b)=>a+b,0)}/9`,c);
+  r2Bosses.forEach((boss,index)=>{
+    const unlocked=!boss.requires||r2BossWins.has(boss.requires);
+    const defeated=r2BossWins.has(boss.id);
+    const phase=r2BossProgress[boss.id]||0;
+    const box=el("div","",c,"r2-section");
+    const row=el("div","",box,"row");
+    const icon=el("span",["🛡️","🐉","🧿"][index],row);icon.style.fontSize="30px";
+    const info=el("div","",row);info.style.flex="1";
+    el("strong",boss.title,info);el("div",boss.subtitle,info,"r2-muted");
+    el("div",`${phase}/3 phases · ${defeated?"DEFEATED":unlocked?"READY":"LOCKED"}`,box,"r2-status");
+    const bar=el("div","",box,"r2-progress");const fill=el("i","",bar);fill.style.width=(phase/3*100)+"%";
+    const btn=r2Button(box,defeated?"✓ Guardian defeated":unlocked?(phase?"Continue battle":"Enter battle"):"🔒 Defeat the previous guardian first",()=>r2BossFight(boss),"primary");btn.disabled=!unlocked||defeated;
+  });
+  el("p","Defeating a guardian unlocks a new district landmark. Use City Map to follow the gold waypoint beam.",c,"r2-muted");
+}
+function r2BossFight(boss){
+  const phase=r2BossProgress[boss.id]||0;
+  if(phase>=3||r2BossWins.has(boss.id)){r2RemoveBossEntity();r2BossPanel();return;}
+  if(!r2BossGroup || !r2ActiveBoss || r2ActiveBoss.id!==boss.id)r2CreateBossEntity(boss);
+  r2ActiveBoss=boss;
+  r2UpdateBossPips();
+  const task={...boss.stages[phase],id:`${boss.id}-${phase}`,bossId:boss.id,stageIndex:phase};
+  task.brief=`PHASE ${phase+1}: ${task.brief}`;
+  r2OpenCodingTask(task,"boss");
+  const c=$("card");
+  const visual=document.createElement("div");visual.className="r2-boss-visual";
+  const icon=document.createElement("span");icon.className="r2-boss-icon";icon.textContent=["🛡️","🐉","🧿"][r2Bosses.indexOf(boss)];visual.append(icon);
+  const detail=document.createElement("div");detail.style.flex="1";visual.append(detail);
+  el("strong",boss.subtitle,detail);el("div",`${3-phase} CORE SHIELDS REMAINING`,detail,"r2-muted");
+  const health=el("div","",detail,"r2-progress");const fill=el("i","",health);fill.style.width=((3-phase)/3*100)+"%";fill.style.background=`#${boss.color.toString(16).padStart(6,"0")}`;
+  const editor=c.querySelector(".r2-editor");c.insertBefore(visual,editor);
+}
+
+function r2EvolutionPanel(){
+  const c=r2Panel("✨ Snake Evolution","Earn lifetime XP in the city, complete coding missions and equip your unlocked visual form.");
+  el("p",`Lifetime XP: ${r2LifetimeXP} · Equipped: ${r2Skins[r2ActiveSkin].name}`,c);
+  const grid=el("div","",c,"r2-grid");
+  r2Skins.forEach((skin,index)=>{
+    const unlocked=r2LifetimeXP>=skin.cost;
+    const b=r2Button(grid,"",()=>{r2ActiveSkin=index;r2ApplySkin();r2Save();r2EvolutionPanel();toast(skin.name+" equipped!");},"r2-tile");
+    b.disabled=!unlocked||r2ActiveSkin===index;
+    const swatch=el("div","",b,"r2-skin-swatch");swatch.style.background=`linear-gradient(90deg,${skin.a},${skin.b})`;
+    el("strong",skin.name,b);
+    el("small",r2ActiveSkin===index?"✓ EQUIPPED":unlocked?"UNLOCKED":`${skin.cost} lifetime XP required`,b);
+    if(r2ActiveSkin===index)b.style.borderColor="#38bdf8";
+  });
+}
+
+function r2CityMapPanel(){
+  const c=r2Panel("🧭 City Map & Waypoints","Choose a district gate or a nearby building. A gold beam and radar marker will guide you there.");
+  el("h3","District landmarks",c);
+  r2DistrictDefs.forEach(def=>{
+    const unlocked=r2DistrictUnlocked(def),visited=r2VisitedDistricts.has(def.id);
+    const b=r2Button(c,`${unlocked?"✦":"🔒"} ${def.name}   ${visited?"VISITED":unlocked?"UNLOCKED":"LOCKED"}`,()=>{
+      compassTarget={x:def.x,z:def.z,name:def.name,districtId:def.id,arrived:false};close();toast("Waypoint set: "+def.name+". Follow the gold beam.");
+    },"r2-list-btn");
+    b.disabled=!unlocked;
+  });
+  el("h3","Explore buildings",c);
+  const names=new Set();
+  for(const cell of cells.values()){
+    const topic=TOPICS[cell.id];if(!topic||names.has(topic.name))continue;names.add(topic.name);
+    const b=r2Button(c,`${topic.kind===0?"📘":topic.kind===1?"🔷":"🎮"} ${topic.name}`,()=>{
+      compassTarget={x:cell.x,z:cell.z,name:topic.name,arrived:false};close();toast("Waypoint set: "+topic.name+". Follow the gold beam.");
+    },"r2-list-btn");
+    el("small",Math.round(Math.hypot(cell.x-x,cell.z-z))+" m",b);
+  }
+  if(!names.size)el("p","Building locations will appear after the city finishes generating.",c,"r2-muted");
+  if(compassTarget)el("p",`Current destination: ${compassTarget.name} · ${Math.round(Math.hypot(compassTarget.x-x,compassTarget.z-z))} m away`,c,"r2-muted");
+}
+
+const r2AchievementDefs=[
+  {id:"first-orb",name:"First Spark",desc:"Collect your first energy orb.",test:()=>orbs>=1},
+  {id:"explorer",name:"City Explorer",desc:"Explore five different buildings.",test:()=>done.size>=5},
+  {id:"level-3",name:"Level Three",desc:"Reach player level 3.",test:()=>level>=3},
+  {id:"combo-5",name:"Combo Builder",desc:"Reach a 5× orb combo.",test:()=>combo>=5},
+  {id:"academy-3",name:"Code Apprentice",desc:"Clear three Academy challenges.",test:()=>r2AcademyDone.size>=3},
+  {id:"first-boss",name:"Guardian Breaker",desc:"Defeat your first city guardian.",test:()=>r2BossWins.size>=1},
+  {id:"academy-9",name:"Python Graduate",desc:"Clear all nine Academy challenges.",test:()=>r2AcademyDone.size>=9},
+  {id:"all-bosses",name:"City Champion",desc:"Defeat all three guardians.",test:()=>r2BossWins.size>=3}
+];
+function r2CheckAchievements(){
+  for(const achievement of r2AchievementDefs){
+    if(!r2Achievements.has(achievement.id)&&achievement.test()){
+      r2Achievements.add(achievement.id);score+=15;toast(`Achievement unlocked: ${achievement.name} · +15 score`);r2Save();
+    }
+  }
+  r2BestScore=Math.max(r2BestScore,score);
+}
+const r2BaseHud=hud;
+hud=function(){r2BaseHud();r2CheckAchievements();r2Save();};
+function r2AchievementsPanel(){
+  const c=r2Panel("🏅 Achievements","Milestones are checked automatically and saved on this device.");
+  const unlocked=r2AchievementDefs.filter(a=>r2Achievements.has(a.id)).length;
+  el("p",`${unlocked}/${r2AchievementDefs.length} unlocked · Local best score: ${r2BestScore}`,c);
+  const bar=el("div","",c,"r2-progress");const fill=el("i","",bar);fill.style.width=(unlocked/r2AchievementDefs.length*100)+"%";
+  r2AchievementDefs.forEach(a=>{
+    const yes=r2Achievements.has(a.id);const row=el("div","",c,"r2-section");
+    el("strong",`${yes?"🏆":"🔒"} ${a.name}`,row);el("p",a.desc,row,"r2-muted");
+  });
+}
+function r2ResetProfile(){
+  if(!confirm("Reset this device's Python Snake City score, levels, Academy, bosses, skins and achievements? This cannot be undone."))return false;
+  score=0;orbs=0;xp=0;level=1;done.clear();combo=0;comboTimer=0;boost=100;
+  r2LifetimeXP=0;r2AcademyDone.clear();r2BossWins.clear();r2BossProgress={syntax:0,loops:0,recursion:0};r2ActiveSkin=0;r2Achievements.clear();r2VisitedDistricts.clear();r2BestScore=0;
+  for(const key of ["city_v2","city","city_goal","cityGoal",R2_STORAGE_KEY,"python_snake_city_neon","city_rusty"]){rusty.clear();try{localStorage.removeItem(key);}catch(e){}}
+  if(typeof updateCrown==="function")updateCrown();r2ApplySkin();r2UpdateGateMaterials();r2RemoveBossEntity();compassTarget=null;hud();close();toast("Player profile reset.");
+  return true;
+}
+
+function r2ExportProfile(){
+  const payload={
+    app:"python-snake-city",
+    formatVersion:1,
+    exportedAt:new Date().toISOString(),
+    legacy:localStorage.getItem("city_v2")||null,
+    round2:localStorage.getItem(R2_STORAGE_KEY)||null,
+    neon:localStorage.getItem("python_snake_city_neon")||null,
+    rusty:localStorage.getItem("city_rusty")||null
+  };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;
+  a.download="python-snake-city-profile-backup.json";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast("Player profile backup exported.");
+}
+function r2ImportProfile(file){
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const data=JSON.parse(String(reader.result||""));
+      if(data.app!=="python-snake-city"||data.formatVersion!==1)throw new Error("This is not a supported Python Snake City backup.");
+      if(data.legacy!==null && typeof data.legacy!=="string")throw new Error("The legacy save data is invalid.");
+      if(data.round2!==null && typeof data.round2!=="string")throw new Error("The Round 2 save data is invalid.");
+      if(data.neon!==undefined && data.neon!==null && typeof data.neon!=="string")throw new Error("The Neon Legends save data is invalid.");
+      if(data.legacy)JSON.parse(data.legacy);
+      if(data.round2)JSON.parse(data.round2);
+      if(data.neon)JSON.parse(data.neon);
+      if(!confirm("Import this profile backup? Your current local progress will be replaced."))return;
+      if(data.legacy)localStorage.setItem("city_v2",data.legacy);else localStorage.removeItem("city_v2");
+      if(data.round2)localStorage.setItem(R2_STORAGE_KEY,data.round2);else localStorage.removeItem(R2_STORAGE_KEY);
+      if(data.neon)localStorage.setItem("python_snake_city_neon",data.neon);else localStorage.removeItem("python_snake_city_neon");
+      if(data.rusty)localStorage.setItem("city_rusty",data.rusty);else localStorage.removeItem("city_rusty");
+      toast("Backup imported. Reloading your campaign…");
+      setTimeout(()=>location.reload(),450);
+    }catch(error){alert("Could not import profile: "+(error.message||String(error)));}
+  };
+  reader.onerror=()=>alert("Could not read that backup file.");
+  reader.readAsText(file);
+}
+function r2HelpPanel(){
+  const c=r2Panel("⌨️ Pilot Guide","Everything you need to explore the city and use the coding systems.");
+  const section=(title,items)=>{
+    const box=el("div","",c,"r2-section");el("h3",title,box);
+    items.forEach(([key,desc])=>{const row=el("div","",box,"row");const k=el("strong",key,row);k.style.minWidth="105px";el("span",desc,row,"r2-muted");});
+  };
+  section("Movement",[
+    ["W / ↑","Move forward"],["S / ↓","Move backward"],["A / ←","Turn left"],["D / →","Turn right"],["Shift","Boost while moving"],["Space","Jump"],["E","Enter a nearby building"],["F","Pulse / burst"],["M","Toggle sound"],["Esc","Close the open panel"]
+  ]);
+  section("Campaign tips",[
+    ["Explore","Visit buildings to discover lessons and earn progress."],
+    ["Code","Open Python Lab or Academy and run your own Python."],
+    ["Bosses","Clear each guardian's three coding phases to unlock the next."],
+    ["Save","Progress is stored in this browser. Export a backup before changing devices."]
+  ]);
+  el("p","Python execution uses Pyodide in a Web Worker. The first launch needs an internet connection to download the runtime; later launches may use your browser cache.",c,"r2-note");
+}
+function r2Hub(){
+  const c=r2Panel("🎮 Python Snake City · Campaign Hub","NEON LEGENDS · Daily quests, crafting, abilities, legendary coding trials and a living city.");
+  el("p","PYTHON 3 RUNTIME · 3 GUARDIANS · 9 ACADEMY MISSIONS · 8 EVOLUTIONS",c,"r2-chip");
+  const summary=el("div","",c,"r2-section");
+  el("strong",`LEVEL ${level} · ${r2LifetimeXP} LIFETIME XP`,summary);
+  el("p",`Score ${score} · Orbs ${orbs} · Academy ${r2AcademyDone.size}/9 · Bosses ${r2BossWins.size}/3 · Best ${r2BestScore}`,summary,"r2-muted");
+  el("p","Your campaign is saved locally on this browser. Export a backup to carry progress to another device.",summary,"r2-note");
+  const utilities=el("div","",c,"r2-utility-row");
+  r2Button(utilities,"⌨️ Controls & help",r2HelpPanel);
+  r2Button(utilities,"⬇ Export save",r2ExportProfile);
+  const importBtn=r2Button(utilities,"⬆ Import save",()=>fileInput.click());
+  const fileInput=document.createElement("input");fileInput.type="file";fileInput.accept=".json,application/json";fileInput.hidden=true;
+  fileInput.addEventListener("change",()=>{r2ImportProfile(fileInput.files&&fileInput.files[0]);fileInput.value="";});
+  c.appendChild(fileInput);
+  const grid=el("div","",c,"r2-grid");
+  const options=[
+    ["🐍 Python Lab","Write and execute real Python code.",()=>r2OpenPythonLab()],
+    ["🎓 Python Academy","Nine code-running challenges across three tiers.",r2AcademyPanel],
+    ["⚔ Boss Arena","Fight three 3D guardians with Python.",r2BossPanel],
+    ["✨ Snake Evolution","Equip eight XP-unlocked snake skins.",r2EvolutionPanel],
+    ["🧭 City Map","Find district gates and nearby buildings.",r2CityMapPanel],
+    ["🏅 Achievements","Track milestones and your local record.",r2AchievementsPanel]
+  ];
+  options.forEach(([title,desc,fn])=>{
+    const b=r2Button(grid,"",fn,"r2-tile");el("strong",title,b);el("small",desc,b);
+  });
+  const reset=r2Button(c,"Reset local player profile",r2ResetProfile);reset.style.marginTop="8px";
+  el("p","Game progress is saved locally in this browser. The local record is not an online leaderboard.",c,"r2-muted");
+}
+
+// Add one compact launcher to the existing control dock rather than crowding mobile controls.
+const r2LaunchButton=el("button","🎮 Campaign",$("utilBar"),"round2-launch");
+r2LaunchButton.onclick=()=>{initAudio();r2Hub();};
+
+// Add a Python runner shortcut to the original Python lessons and pattern demonstrations.
+const r2BaseShow=show;
+show=function(topic){
+  r2BaseShow(topic);
+  if(!inC && topic && topic.kind<2){
+    const starter=topic.kind===1?`n = 5\n${topic.code}`:topic.code;
+    const b=el("button","▶ Open in Python Lab",$("card"),"primary");
+    b.onclick=()=>r2OpenPythonLab(starter);
+  }
+};
+
+// Closing a coding panel safely stops any active execution and clears an unfinished 3D boss encounter.
+const r2BaseClose=close;
+close=function(){r2DestroyWorker("Python run stopped because the panel was closed.");r2RemoveBossEntity();r2BaseClose();};
+addEventListener("pagehide",()=>r2DestroyWorker("Page closed."));
+
+// First-pass gate and player HUD synchronization.
+if(r2LifetimeXP<r2Skins[r2ActiveSkin].cost)r2ActiveSkin=0;
+r2ApplySkin();r2UpdateGateMaterials();r2Save();hud();
+
+
+/* =========================================================
+   NEON LEGENDS 5.0 — local-first meta game systems
+   ========================================================= */
+const NL_KEY="python_snake_city_neon";
+const nlToday=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
+const nlFresh=()=>({day:nlToday(),baseOrbs:orbs,baseAcademy:r2AcademyDone.size,baseBoss:r2BossWins.size,baseExplore:r2VisitedDistricts.size,baseDone:done.size,claimed:[],crystals:0,inventory:{surge:0,battery:0,shield:0},crafted:[],legendaryDay:"",eventDay:"",eventClaimed:false,activeSurgeUntil:0,shieldUntil:0,stats:{quests:0,crafts:0,legendary:0}});
+let nl=nlFresh();
+try{const saved=JSON.parse(localStorage.getItem(NL_KEY)||"null");if(saved&&typeof saved==="object")nl={...nlFresh(),...saved,inventory:{...nlFresh().inventory,...(saved.inventory||{})},stats:{...nlFresh().stats,...(saved.stats||{})}};}catch(e){}
+function nlSave(){try{localStorage.setItem(NL_KEY,JSON.stringify(nl));}catch(e){}}
+function nlRollDay(){
+ if(nl.day!==nlToday()){nl={...nl,day:nlToday(),baseOrbs:orbs,baseAcademy:r2AcademyDone.size,baseBoss:r2BossWins.size,baseExplore:r2VisitedDistricts.size,baseDone:done.size,claimed:[],eventClaimed:false};nlSave();}
+}
+nlRollDay();
+const nlQuests=[
+ {id:"orb-run",name:"Energy Harvest",desc:"Collect 12 energy orbs in the city.",goal:12,reward:5,progress:()=>Math.max(0,orbs-nl.baseOrbs)},
+ {id:"code-two",name:"Code in Motion",desc:"Clear 2 Academy coding missions.",goal:2,reward:7,progress:()=>Math.max(0,r2AcademyDone.size-nl.baseAcademy)},
+ {id:"discover-three",name:"Urban Explorer",desc:"Visit 3 districts or new buildings.",goal:3,reward:6,progress:()=>Math.max(0,(r2VisitedDistricts.size-nl.baseExplore)+(done.size-(nl.baseDone||0)))},
+ {id:"guardian",name:"Guardian Protocol",desc:"Advance your campaign by defeating a guardian.",goal:1,reward:10,progress:()=>Math.max(0,r2BossWins.size-nl.baseBoss)}
+];
+function nlEl(tag,txt,parent,cls){const n=document.createElement(tag);if(txt!==undefined&&txt!==null)n.textContent=txt;if(cls)n.className=cls;if(parent)parent.appendChild(n);return n;}
+function nlCard(parent,title,desc){const box=nlEl("section","",parent,"nl-card");nlEl("h3",title,box);if(desc)nlEl("p",desc,box);return box;}
+function nlButton(parent,label,fn,disabled=false){const b=nlEl("button",label,parent,"nl-action");b.disabled=disabled;b.onclick=fn;return b;}
+function nlHeader(c,eyebrow,title,sub){
+ const h=nlEl("div","",c,"nl-hero");nlEl("span",eyebrow,h,"nl-tag");nlEl("h3",title,h);nlEl("p",sub,h,"nl-small");return h;
+}
+function nlQuestPanel(){
+ nlRollDay();const c=r2Panel("📜 Daily Quest Board","Fresh missions rotate every local calendar day. Rewards are saved on this device.");
+ nlHeader(c,"TODAY'S CONTRACTS","Earn your next upgrade.","Complete quests through real gameplay and Python progression. Claim each reward once.");
+ const stats=nlEl("div","",c,"nl-kpis");
+ [[nl.crystals,"CRYSTALS"],[nlQuests.filter(q=>nl.claimed?.includes(q.id)).length,"CLAIMED"],[nlQuests.length,"CONTRACTS"]].forEach(([v,t])=>{const k=nlEl("div","",stats,"nl-kpi");nlEl("b",String(v),k);nlEl("small",t,k);});
+ nlQuests.forEach(q=>{
+   const p=Math.min(q.goal,q.progress()),claimed=nl.claimed.includes(q.id),doneNow=p>=q.goal;
+   const box=nlCard(c,q.name,q.desc);const row=nlEl("div","",box,"nl-row");nlEl("span",`${p}/${q.goal}`,row,"nl-tag");nlEl("span",`Reward: ${q.reward} crystals`,row,"nl-small");
+   const bar=nlEl("div","",box,"nl-bar"),fill=nlEl("i","",bar);fill.style.width=`${p/q.goal*100}%`;
+   nlButton(box,claimed?"✓ Reward claimed":doneNow?"Claim crystals":"In progress",()=>{nlRollDay();if(q.progress()<q.goal||nl.claimed.includes(q.id))return;nl.claimed.push(q.id);nl.crystals+=q.reward;nl.stats.quests++;nlSave();toast(`Quest complete: +${q.reward} crystals!`);nlQuestPanel();},!doneNow||claimed);
+ });
+ const note=nlEl("p","Progress resets daily, but unspent crystals and crafted items remain.",c,"nl-small");
+}
+const nlRecipes=[
+ {id:"surge",name:"XP Overdrive",icon:"⚡",cost:8,desc:"Doubles XP earned for 5 minutes.",effect:"surge"},
+ {id:"battery",name:"Boost Cell",icon:"🔋",cost:5,desc:"Instantly refills your movement boost meter.",effect:"battery"},
+ {id:"shield",name:"Code Shield",icon:"🛡️",cost:10,desc:"Adds 15 seconds to your next Python execution window.",effect:"shield"}
+];
+function nlCraftPanel(){
+ const c=r2Panel("🧰 Neon Workshop","Turn quest crystals into useful gameplay abilities. Crafting is permanent; items are consumable.");
+ nlHeader(c,"CRAFTING BAY","Build your loadout.","Complete daily contracts to earn crystals, then craft tactical upgrades.");
+ const bal=nlEl("div","",c,"nl-kpis");const k=nlEl("div","",bal,"nl-kpi");nlEl("b",String(nl.crystals),k);nlEl("small","CRYSTALS",k);
+ nlRecipes.forEach(r=>{
+  const box=nlCard(c,`${r.icon} ${r.name}`,r.desc);const row=nlEl("div","",box,"nl-row");nlEl("span",`Owned: ${nl.inventory[r.id]||0}`,row,"nl-tag");nlEl("span",`Cost: ${r.cost} crystals`,row,"nl-small");
+  nlButton(box,"Craft item",()=>{if(nl.crystals<r.cost)return;nl.crystals-=r.cost;nl.inventory[r.id]=(nl.inventory[r.id]||0)+1;nl.stats.crafts++;nlSave();toast(`${r.name} crafted!`);nlCraftPanel();},nl.crystals<r.cost);
+ });
+ const inv=nlCard(c,"🎒 Your inventory","Use an item to activate its ability.");
+ nlRecipes.forEach(r=>nlButton(inv,`${r.icon} Use ${r.name} (${nl.inventory[r.id]||0})`,()=>{
+  if((nl.inventory[r.id]||0)<1)return;
+  if(r.id==="surge"){nl.inventory.surge--;nl.activeSurgeUntil=Date.now()+300000;toast("XP Overdrive active for 5 minutes!");}
+  if(r.id==="battery"){nl.inventory.battery--;boost=100;hud();toast("Boost fully recharged!");}
+  if(r.id==="shield"){nl.inventory.shield--;nl.shieldUntil=Date.now()+900000;toast("Code Shield ready: next Python run gets +15 seconds.");}
+  nlSave();nlCraftPanel();
+ },(nl.inventory[r.id]||0)<1));
+ if(nl.activeSurgeUntil>Date.now())nlEl("p",`⚡ XP Overdrive active · ${Math.ceil((nl.activeSurgeUntil-Date.now())/1000)}s remaining`,c,"nl-tag");
+ if(nl.shieldUntil>Date.now())nlEl("p","🛡️ Code Shield is armed for your next Python run.",c,"nl-tag");
+}
+const nlBaseAddXP=addXP;
+addXP=function(amount){const factor=nl&&nl.activeSurgeUntil>Date.now()?2:1;nlBaseAddXP(Math.max(0,Number(amount)||0)*factor);};
+const nlBaseRunPython=r2RunPython;
+r2RunPython=function(code,timeoutMs=15000){let extra=0;if(nl&&nl.shieldUntil>Date.now()){extra=15000;nl.shieldUntil=0;nlSave();toast("Code Shield extended this run by 15 seconds.");}return nlBaseRunPython(code,Math.min(60000,timeoutMs+extra));};
+function nlLegendaryPanel(){
+ const c=r2Panel("💎 Legendary Coding Trial","A daily, timed Python challenge. Correct output earns a rare crystal cache.");
+ nlHeader(c,"LEGENDARY MODE","One run. One clean solution.","Complete today's trial before the timer expires. Your code executes in the real Python runtime.");
+ if(nl.legendaryDay===nlToday()){nlEl("p","Today's legendary reward has already been claimed. Come back after the daily reset.",c,"nl-tag");return;}
+ const tasks=[
+  {title:"The Fibonacci Vault",brief:"Print the first 7 Fibonacci numbers on one line, separated by spaces.",starter:"a, b = 0, 1\nvalues = []\n# Build the first 7 Fibonacci numbers\n\nprint(*values)",expected:"0 1 1 2 3 5 8",hint:"Use a loop and update a, b = b, a + b."},
+  {title:"Prime Sentinel",brief:"Print all prime numbers from 2 through 15, separated by spaces.",starter:"primes = []\n# Test each candidate number\n\nprint(*primes)",expected:"2 3 5 7 11 13",hint:"A number is prime if no integer from 2 up to its square root divides it."},
+  {title:"The List Cipher",brief:"Given values, print the squares of only the even numbers.",starter:"values = [2, 3, 4, 5, 6]\nanswer = []\n# Add squares of even values\n\nprint(*answer)",expected:"4 16 36",hint:"Use a loop, an if check with % 2, and append(value ** 2)."}
+ ];
+ const task=tasks[(Math.floor(new Date(nlToday()).getTime()/86400000))%tasks.length];
+ nlEl("h3",task.title,c);nlEl("p",task.brief,c,"nl-small");
+ const timer=nlEl("p","⏱ 120 seconds available. The timer starts when you press Begin trial.",c,"nl-tag");
+ const editor=nlEl("textarea","",c,"nl-editor");editor.value=task.starter;editor.spellcheck=false;
+ const output=nlEl("pre","Your output will appear here.",c,"r2-output");
+ let seconds=120,trialStarted=false,trialExpired=false,tick=null,trialStartedAt=0;
+ const begin=nlButton(c,"⏱ Begin 120-second trial",()=>{
+  if(trialStarted||nl.legendaryDay===nlToday())return;
+  trialStarted=true;trialExpired=false;seconds=120;trialStartedAt=Date.now();begin.disabled=true;submit.disabled=false;
+  timer.textContent="⏱ 120s remaining · Edit your solution, then submit.";
+  const started=Date.now();
+  tick=setInterval(()=>{seconds=Math.max(0,120-Math.floor((Date.now()-started)/1000));timer.textContent=`⏱ ${seconds}s remaining`;if(seconds<=0){clearInterval(tick);tick=null;trialExpired=true;submit.disabled=true;timer.textContent="⏱ Time expired. Refresh the trial panel to retry today's challenge."; }},250);
+ });
+ const submit=nlButton(c,"✓ Submit solution",async()=>{
+  if(!trialStarted||trialExpired||nl.legendaryDay===nlToday())return;
+  submit.disabled=true;output.textContent="Running Python…";
+  try{
+   const result=await r2RunPython(editor.value,15000);
+   output.textContent=result.output||"(No output)";
+   if(Date.now()-trialStartedAt>120000||trialExpired){timer.textContent="Time expired. No reward this run.";return;}
+   if(!result.error&&r2NormalizeOutput(result.output)===r2NormalizeOutput(task.expected)&&await r2SolvesTask(task,editor.value)){
+    if(tick){clearInterval(tick);tick=null;}
+    nl.legendaryDay=nlToday();nl.crystals+=15;nl.stats.legendary++;addXP(100);score+=100;hud();r2Save();nlSave();timer.textContent="🏆 LEGENDARY CLEAR · +100 XP · +100 score · +15 crystals";toast("Legendary trial cleared! Rare cache acquired.");submit.textContent="✓ Trial completed";
+   }else{timer.textContent=`Not quite. ${seconds}s remain. Fix your code and submit again.`;submit.disabled=false;}
+  }catch(e){output.textContent=e.message||String(e);submit.disabled=false;}
+ });
+ submit.disabled=true;
+ nlButton(c,"💡 Reveal hint",()=>{const hint=nlEl("p",task.hint,c,"hint-box");hint.hidden=!hint.hidden;});
+ nlEl("p","A timed trial is a personal best challenge; no online leaderboard or external account is required.",c,"nl-small");
+}
+function nlEventPanel(){
+ const c=r2Panel("🌌 City Events","A rotating local event adds a small reason to return and explore.");
+ const events=[
+  ["Meteor Shower","A meteor shower lights the skyline. Claim a supply cache to prepare your next run.","☄️"],
+  ["Neon Night Market","The night market is open. Claim a small workshop stipend.","🏮"],
+  ["Circuit Carnival","The city celebrates its coders. Claim a festival crystal cache.","🎆"],
+  ["Solar Flare","A solar flare powers the city. Claim an energy cache.","🌞"]
+ ];
+ const idx=Math.floor(new Date(nlToday()).getTime()/86400000)%events.length,ev=events[idx];
+ nlHeader(c,"LIVE CITY EVENT",`${ev[2]} ${ev[0]}`,ev[1]);
+ nlEl("p","Event rotation is based on your device's local date. The reward is a local in-game cache, not a live multiplayer event.",c,"nl-small");
+ nlButton(c,nl.eventDay===nlToday()?"✓ Event cache claimed":"Claim daily event cache",()=>{if(nl.eventDay===nlToday())return;nl.eventDay=nlToday();nl.crystals+=3;nlSave();toast("City event cache: +3 crystals!");nlEventPanel();},nl.eventDay===nlToday());
+}
+function nlProfilePanel(){
+ const c=r2Panel("🪪 Neon Legends Profile","Your career record and progression are stored locally on this device.");
+ nlHeader(c,"PLAYER DOSSIER","THE CITY REMEMBERS.","Your stats, mastery and personal records.");
+ const stats=[
+  ["Player level",level],["Lifetime XP",r2LifetimeXP],["Score",score],["Best score",Math.max(r2BestScore,score)],
+  ["Orbs collected",orbs],["Academy missions",r2AcademyDone.size+"/9"],["Guardians defeated",r2BossWins.size+"/3"],["Achievements",r2Achievements.size+"/"+r2AchievementDefs.length],
+  ["Daily quests claimed",nl.stats.quests],["Items crafted",nl.stats.crafts],["Legendary trials",nl.stats.legendary]
+ ];
+ const grid=nlEl("div","",c,"nl-kpis");stats.forEach(([name,val])=>{const k=nlEl("div","",grid,"nl-kpi");nlEl("b",String(val),k);nlEl("small",name.toUpperCase(),k);});
+ nlEl("p","Mastery path: Syntax → Logic → Loops → Functions → Algorithms. Clear Academy tiers and guardians to build your coding record.",c,"nl-small");
+ nlEl("p","Local profile only: this is not a global leaderboard and does not upload personal data.",c,"nl-small");
+}
+function nlHubExtras(){
+ const c=$("card");if(!c||c.hidden)return;
+ const section=nlCard(c,"🌠 NEON LEGENDS EXPANSION","New meta-game systems layered onto the existing Python campaign.");
+ const grid=nlEl("div","",section,"r2-grid");
+ const items=[
+  ["📜 Daily Quests","Rotating contracts and crystal rewards",nlQuestPanel],
+  ["🧰 Workshop","Craft and use tactical abilities",nlCraftPanel],
+  ["💎 Legendary Mode","Daily timed executable Python trial",nlLegendaryPanel],
+  ["🌌 City Events","Rotating local event and supply cache",nlEventPanel],
+  ["🪪 Player Profile","Career stats and mastery record",nlProfilePanel]
+ ];
+ items.forEach(([t,d,fn])=>{const b=nlButton(grid,t,fn);b.className="r2-tile nl-action";nlEl("small",d,b);});
+ const foot=nlEl("p","5.0 systems are local-first and work without accounts. Python execution still requires the Pyodide runtime download on first use.",section,"nl-small");
+}
+const nlBaseHub=r2Hub;
+r2Hub=function(){nlRollDay();nlBaseHub();nlHubExtras();};
+const nlBaseReset=r2ResetProfile;
+r2ResetProfile=function(){if(!nlBaseReset())return;try{localStorage.removeItem(NL_KEY);}catch(e){}nl=nlFresh();};
+nlSave();
+
+/* ===== Merged from B and C ===== */
+// B: boss phases are judged by tests
+[[["Write double(n) that returns n times 2.","def double(n):\n    ","assert double(4)==8\nassert double(-3)==-6"],
+  ["Write is_even(n) that returns True or False.","def is_even(n):\n    ","assert is_even(10) is True\nassert is_even(7) is False"],
+  ['Write greet(name) that returns "Hi, " followed by the name.',"def greet(name):\n    ","assert greet('Kaa')=='Hi, Kaa'"]],
+ [["Write total(n): the sum of 1 to n.","def total(n):\n    ","assert total(4)==10\nassert total(100)==5050"],
+  ['Write count_a(word): how many letters are "a".',"def count_a(word):\n    ","assert count_a('banana')==3\nassert count_a('sky')==0"],
+  ["Write biggest(nums) without using max().","def biggest(nums):\n    ","max=None\nassert biggest([3,9,2])==9\nassert biggest([-5,-2,-9])==-2"]],
+ [["Write fact(n), the factorial of n.","def fact(n):\n    ","assert fact(1)==1\nassert fact(5)==120"],
+  ["Write fib(n), where fib(0)=0 and fib(1)=1.","def fib(n):\n    ","assert fib(0)==0\nassert fib(10)==55"],
+  ["Write flip(text) that returns the text backwards.","def flip(text):\n    ","assert flip('snake')=='ekans'\nassert flip('')==''"]]
+].forEach((stages,i)=>stages.forEach(([brief,starter,test],j)=>Object.assign(r2Bosses[i].stages[j],{brief,starter,test,hint:"Return the value instead of printing it."})));
+
+// C: step-by-step tracer, run by real Python
+function traceUI(c,editor){
+  const box=el("div","",c,"r2-section");let steps=[],i=0;
+  const row=el("div","",box,"row");const view=el("pre","Step through shows each line and its variables.",box,"r2-output");
+  const draw=()=>{const s=steps[i];if(!s)return;const src=editor.value.split("\n")[s.line-1]||"";
+    view.textContent=`Step ${i+1}/${steps.length} · ${s.done?"finished":"about to run line "+s.line+": "+src.trim()}\n\n`+(s.vars.map(v=>v[0]+" = "+v[1]).join("\n")||"(no variables yet)")+"\n\nOutput:\n"+s.out+(s.error?"\n"+s.error:"");};
+  r2Button(row,"🔍 Step through",async()=>{
+    view.textContent="Tracing…";
+    const py=`import sys,io,json
+_src=json.loads(${JSON.stringify(JSON.stringify(editor.value))})
+_steps=[];_buf=io.StringIO();_real=sys.stdout
+class _Stop(BaseException): pass
+def _short(v):
+    try: return repr(v)[:40]
+    except Exception: return '?'
+def _snap(f,**kw):
+    names=[(k,_short(v)) for k,v in list(f.f_locals.items()) if not k.startswith('__') and not callable(v)][:8]
+    _steps.append(dict(line=f.f_lineno,vars=names,out=_buf.getvalue()[-300:],**kw))
+def _tr(f,event,arg):
+    if f.f_code.co_filename!='<you>': return None
+    if len(_steps)>=150: raise _Stop()
+    if event=='line': _snap(f)
+    elif event=='return' and f.f_code.co_name=='<module>': _snap(f,done=True)
+    return _tr
+_err=''
+try:
+    sys.stdout=_buf
+    _c=compile(_src,'<you>','exec');sys.settrace(_tr);exec(_c,{})
+except _Stop: _err='Stopped after 150 steps.'
+except Exception as e: _err=type(e).__name__+': '+str(e)
+finally:
+    sys.settrace(None);sys.stdout=_real
+if _err:
+    if _steps: _steps[-1]['error']=_err
+    else: _steps.append(dict(line=0,vars=[],out='',error=_err))
+print(json.dumps(_steps))`;
+    try{const r=await r2RunPython(py);if(r.error)throw new Error(r.error);steps=JSON.parse(r.output);i=0;draw();}
+    catch(e){view.textContent=e.message;}
+  });
+  r2Button(row,"← Back",()=>{i=Math.max(0,i-1);draw();});
+  r2Button(row,"Next →",()=>{i=Math.min(steps.length-1,i+1);draw();});
+  editor.addEventListener("input",()=>{steps=[];view.textContent="Code changed. Press Step through again.";});
+}
+
+// C: a wrong answer tags the topic "Rusty"; a later right answer clears it
+let currentTopic=null;
+{ const no=sfx.no.bind(sfx),ok=sfx.ok.bind(sfx);
+  const mark=bad=>{if(!currentTopic)return;bad?rusty.add(currentTopic):rusty.delete(currentTopic);try{localStorage.setItem("city_rusty",JSON.stringify([...rusty]))}catch(e){}};
+  sfx.no=()=>{mark(true);no()};sfx.ok=()=>{mark(false);ok()};
+  const s=show,cl=close,panel=r2Panel;
+  show=t=>{s(t);currentTopic=rustyKey(t)};
+  close=()=>{currentTopic=null;cl()};
+  r2Panel=(a,b)=>{currentTopic=null;return panel(a,b)};
+}
+
+// C: pause menu (P, or Esc when nothing is open)
+let paused=false;
+const pauseBox=el("div","",document.body);
+pauseBox.style.cssText="position:fixed;inset:0;z-index:60;background:#050a18d9;color:#fff;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center";
+pauseBox.hidden=true;el("h1","Paused",pauseBox);
+function setPaused(v){
+  if(v&&open)return;
+  paused=v;open=v;pauseBox.hidden=!v;for(const k in keys)keys[k]=false;
+}
+el("button","Resume",pauseBox,"primary").onclick=()=>setPaused(false);
+el("button","Python Lab",pauseBox).onclick=()=>{setPaused(false);r2OpenPythonLab()};
+el("p","P or Esc resumes. WASD or arrows move, Shift boosts, E enters.",pauseBox);
+el("button","⏸ Pause",$("utilBar")).onclick=e=>{e.target.blur();setPaused(true)};
+addEventListener("keydown",e=>{
+  if(/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  const k=e.key.toLowerCase();
+  if(paused){e.stopImmediatePropagation();if(k==="p"||k==="escape")setPaused(false);}
+  else if(!open&&(k==="p"||k==="escape")){e.stopImmediatePropagation();setPaused(true);}
+},true);
+</script>
+</body>
+</html>
